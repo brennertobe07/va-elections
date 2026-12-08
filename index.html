@@ -365,7 +365,7 @@
         <th>Party</th>
         <th onclick="sortBy('TotalVotes')" data-col="TotalVotes">Votes <span class="sort-arrow">↕</span></th>
         <th>Result</th>
-        <th onclick="sortBy('TotalAmount')" data-col="TotalAmount">Total Raised <span class="sort-arrow">↕</span></th>
+        <th onclick="sortBy('CampaignRaised')" data-col="CampaignRaised" title="Itemized receipts reported by the campaign committee for this election's cycle">Raised <span class="sort-arrow">↕</span></th>
         <th>Districts</th>
       </tr>
     </thead>
@@ -508,7 +508,8 @@ function renderTable() {
     const badge = `<span class="party-badge ${pcls}">${plbl.length>20?plbl.substring(0,18)+'…':plbl}</span>`;
     const won = c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>';
     const votes = c.TotalVotes!==null&&c.TotalVotes!==undefined ? parseInt(c.TotalVotes).toLocaleString() : '<span class="null-val">—</span>';
-    const money = c.TotalAmount!==null&&c.TotalAmount!==undefined ? '<span class="money">$'+parseFloat(c.TotalAmount).toLocaleString('en-US',{maximumFractionDigits:0})+'</span>' : '<span class="null-val">—</span>';
+    // Campaign receipts for this election's cycle (not the candidate's own giving)
+    const money = c.CampaignRaised!==null&&c.CampaignRaised!==undefined ? '<span class="money">$'+parseFloat(c.CampaignRaised).toLocaleString('en-US',{maximumFractionDigits:0})+'</span>' : '<span class="null-val">—</span>';
     const dists = [c.Current_CD?'CD-'+c.Current_CD:'',c.SD?'SD-'+c.SD:'',c.HD?'HD-'+c.HD:''].filter(Boolean);
     const distHtml = dists.length ? '<div class="district-tags">'+dists.map(d=>`<span class="dist-tag">${d}</span>`).join('')+'</div>' : '<span class="null-val">—</span>';
     return `<tr onclick="showDetail(${c.SummaryId})">
@@ -542,16 +543,21 @@ function showDetail(id) {
         ${row('Total Votes',c.TotalVotes,v=>parseInt(v).toLocaleString())}
         ${row('Won',c.Won?'✓ Yes':'No')}
       </div>
-      <div class="modal-section"><h3>Campaign Finance</h3>
+      <div class="modal-section"><h3>Campaign</h3>
         ${row('Committee',c.CommitteeName)}
-        ${row('Total Raised',c.TotalAmount,v=>'$'+parseFloat(v).toLocaleString())}
+        ${row('Raised (itemized)',c.CampaignRaised,v=>'$'+parseFloat(v).toLocaleString('en-US',{maximumFractionDigits:0}))}
+        ${row('# Itemized Gifts',c.CampaignGiftCount,v=>parseInt(v).toLocaleString())}
+        ${row('Reports Through',c.CampaignLastReportEnd)}
+      </div>
+      <div class="modal-section"><h3>Candidate's Own Giving</h3>
+        ${row('Total Given',c.TotalAmount,v=>'$'+parseFloat(v).toLocaleString())}
         ${row('Largest Gift',c.MaxAmount,v=>'$'+parseFloat(v).toLocaleString())}
         ${row('Avg Gift',c.AvgAmount,v=>'$'+parseFloat(v).toFixed(2))}
-        ${row('# Contributions',c.ContributionCount,v=>parseInt(v).toLocaleString())}
-        ${row('First Contribution',c.FirstContribDate)}${row('Last Contribution',c.LastContribDate)}
+        ${row('# Gifts',c.ContributionCount,v=>parseInt(v).toLocaleString())}
+        ${row('First Gift',c.FirstContribDate)}${row('Last Gift',c.LastContribDate)}
         ${row('Last Type',c.LastDType)}
-        ${row('Has Federal',c.HasFedContrib?'Yes':'No')}${row('Has State',c.HasStateContrib?'Yes':'No')}
-        ${row('Has DPVA',c.HasDPVAContrib?'Yes':'No')}${row('Has ActBlue',c.HasABContrib?'Yes':'No')}
+        ${row('Gave Federal',c.HasFedContrib?'Yes':'No')}${row('Gave State',c.HasStateContrib?'Yes':'No')}
+        ${row('Gave to DPVA',c.HasDPVAContrib?'Yes':'No')}${row('Gave via ActBlue',c.HasABContrib?'Yes':'No')}
       </div>
       <div class="modal-section"><h3>Districts</h3>
         ${row('Current CD',c.Current_CD)}${row('Current CD Member',c.Current_CD_Member)}
