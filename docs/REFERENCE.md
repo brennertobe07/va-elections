@@ -63,9 +63,10 @@ Campaign finance: `ContributionCount`, `TotalAmount`, `MaxAmount`, `AvgAmount`,
 `FirstContribDate`, `LastContribDate`, `LastDType`, `HasFedContrib`,
 `HasStateContrib`, `HasDPVAContrib`, `HasABContrib` (ActBlue).
 
-Voter file / VAN: `StateFileID`, `VoterRegistrationid` (VAN ID), `LikelyParty`
-(`SD`/`SR` = modeled Dem/Rep), `DNCDemPartySupport` (0-100 support score),
-`VAN_MatchStatus`.
+Voter file: only `VAN_MatchStatus` (whether the candidate matched; not displayed).
+**Never exported (removed 2026-12-07):** `StateFileID`, `VoterRegistrationid`, `LikelyParty`,
+`DNCDemPartySupport`. This site is public, so voter-file IDs and VAN / DNC model scores can't go
+here. `export_candidates.py` stops if any of them comes back from its query.
 
 Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
 (proposed), `SD` + `SD_Member` + `SD_Party`, `HD` + `HD_Member` + `HD_Party`,
@@ -80,11 +81,11 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   School Board, Sheriff, …), specific Office, Locality, Party, Result
   (Winners/Non-winners).
 - **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,
-  Total Raised); party badge (with modeled-party fallback via `LikelyParty`),
-  Won marker, Dem-support bar, CD/SD/HD district tags. **Capped at 500 rows** —
+  Total Raised); party badge (`PartyCode` from results, else the party filed with the
+  committee, `PoliticalPartyName`), Won marker, CD/SD/HD district tags. **Capped at 500 rows** —
   footer prompts to narrow filters when more match.
-- **Detail modal** (click a row → by `SummaryId`): four sections — Election,
-  Campaign Finance, Voter File, Districts (incl. current + proposed CD and
+- **Detail modal** (click a row → by `SummaryId`): three sections — Election,
+  Campaign Finance, Districts (incl. current + proposed CD and
   HD/SD members & parties). Esc or overlay click closes.
 
 ---
@@ -97,11 +98,11 @@ results, campaign-finance, and voter-file/VAN district data (per the candidate
 schema above) — almost certainly a SQL Server → JSON export in Brenner's Python
 tooling.
 
-> **TODO:** `export_candidates.py` is not committed to this repo and was not found
-> by name under `C:\Scripts\Python` during setup. Confirm its location and, if
-> useful, vendor it (or a pointer to it) into this repo so refreshes are
-> reproducible. To refresh the site: regenerate the five `data/*.json` files, then
-> commit + push.
+**Export script:** `C:\repos\elections\elected-data\Export\export_candidates.py` (tracked in the
+elected-data repo). Run `python export_candidates.py`: it writes the five `data/*.json` files and copies
+them into this repo's `data/`. Then review the diff and commit + push. `--push` does the commit and push itself.
+Refresh `elect.CandidateElectionSummary` first (`EXEC Elected_VA.elect.usp_Refresh_CandidateElectionSummary;`)
+so the data is current.
 
 ---
 
