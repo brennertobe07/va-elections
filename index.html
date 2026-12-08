@@ -387,6 +387,16 @@ let allCandidates = [], filtered = [];
 let sortCol = 'ElectionDate', sortDir = -1;
 const PAGE_SIZE = 500;
 
+// ElectionDate is text (mm/dd/yy or m/d/yyyy). Turn it into a sortable YYYYMMDD key.
+function dateKey(d) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(String(d||'').trim());
+  if (!m) return null;
+  const y = m[3].length === 2 ? '20' + m[3] : m[3];
+  return y + m[1].padStart(2,'0') + m[2].padStart(2,'0');
+}
+// Party shown and filtered on: the results party when there is one, else the party filed with the committee
+function partyOf(c) { return c.PartyCode || c.PoliticalPartyName || ''; }
+
 async function loadData() {
   try {
     const [cRes, eRes, oRes, lRes, mRes] = await Promise.all([
@@ -438,16 +448,17 @@ function applyFilters() {
       const hay = [c.CandidateFirstName,c.CandidateLastName,c.CandidateFullName,c.LocalityName,c.DistrictName,c.OfficeSoughtName,c.CommitteeName].join(' ').toLowerCase();
       if (!hay.includes(search)) return false;
     }
-    if (year && c.ElectionDate) {
-      const parts = c.ElectionDate.split('/');
-      const ey = parts.length === 3 ? (parts[2].length === 2 ? '20' + parts[2] : parts[2]) : '';
-      if (ey !== year) return false;
+    if (year) {
+      const k = dateKey(c.ElectionDate);
+      if (!k || k.substring(0,4) !== year) return false;
     }
     if (offType && c.OfficeType !== offType) return false;
-    if (offGroup && c.OfficeGroup !== offGroup) return false;
+    // "Governor" is an office inside the Statewide group, not a group of its own
+    if (offGroup === 'Governor') { if (c.OfficeSoughtName !== 'Governor') return false; }
+    else if (offGroup && c.OfficeGroup !== offGroup) return false;
     if (office && c.OfficeSoughtName !== office) return false;
     if (locality && c.LocalityName !== locality) return false;
-    if (party && c.PartyCode !== party) return false;
+    if (party && partyOf(c) !== party) return false;
     if (won !== '' && String(c.Won) !== won) return false;
     return true;
   });
@@ -478,6 +489,7 @@ function sortBy(col) {
 function sortData() {
   filtered.sort((a,b) => {
     let va=a[sortCol], vb=b[sortCol];
+    if(sortCol==='ElectionDate'){ va=dateKey(va); vb=dateKey(vb); }
     if(va===null||va===undefined) return 1;
     if(vb===null||vb===undefined) return -1;
     if(typeof va==='number') return (va-vb)*sortDir;
@@ -488,7 +500,7 @@ function sortData() {
 function renderTable() {
   document.getElementById('table-body').innerHTML = filtered.slice(0,PAGE_SIZE).map(c => {
     const name = (c.CandidateFullName||((c.CandidateFirstName||'')+' '+(c.CandidateLastName||''))).trim();
-    const p = c.PartyCode||c.PoliticalPartyName||'';  // results party, else the party filed with the committee
+    const p = partyOf(c);
     let pcls='party-I', plbl=p||'—';
     if(p.includes('Democratic')){pcls='party-D';plbl=p;}
     else if(p.includes('Republican')){pcls='party-R';plbl=p;}
@@ -543,7 +555,7 @@ function showDetail(id) {
       </div>
       <div class="modal-section"><h3>Districts</h3>
         ${row('Current CD',c.Current_CD)}${row('Current CD Member',c.Current_CD_Member)}
-        ${row('Current CD Party',c.Current_CD_Party)}${row('Proposed New CD',c.New_CD)}
+        ${row('Current CD Party',c.Current_CD_Party)}
         ${row('Senate District',c.SD)}${row('SD Member',c.SD_Member)}${row('SD Party',c.SD_Party)}
         ${row('House District',c.HD)}${row('HD Member',c.HD_Member)}${row('HD Party',c.HD_Party)}
       </div>
