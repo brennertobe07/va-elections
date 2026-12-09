@@ -300,7 +300,7 @@
     </div>
     <div class="filter-group">
       <label>Office Group</label>
-      <select id="filter-office-group">
+      <select id="filter-office-group" onchange="buildOfficeOptions(this.value)">
         <option value="">All Groups</option>
         <option value="Statewide">Statewide</option>
         <option value="Governor">Governor</option>
@@ -360,7 +360,7 @@
       <tr>
         <th onclick="sortBy('CandidateLastName')" data-col="CandidateLastName">Candidate <span class="sort-arrow">↕</span></th>
         <th onclick="sortBy('ElectionDate')" data-col="ElectionDate" class="sorted">Election <span class="sort-arrow">↓</span></th>
-        <th onclick="sortBy('OfficeSoughtName')" data-col="OfficeSoughtName">Office <span class="sort-arrow">↕</span></th>
+        <th onclick="sortBy('OfficeName')" data-col="OfficeName">Office <span class="sort-arrow">↕</span></th>
         <th onclick="sortBy('LocalityName')" data-col="LocalityName">Locality <span class="sort-arrow">↕</span></th>
         <th>Party</th>
         <th onclick="sortBy('TotalVotes')" data-col="TotalVotes">Votes <span class="sort-arrow">↕</span></th>
@@ -419,11 +419,38 @@ function populateFilters(elections, offices, localities) {
   const yearSel = document.getElementById('filter-year');
   years.forEach(y => { const o = document.createElement('option'); o.value = y; o.textContent = y; yearSel.appendChild(o); });
 
-  const officeSel = document.getElementById('filter-office');
-  offices.forEach(o => { const el = document.createElement('option'); el.value = o.OfficeSoughtName; el.textContent = o.OfficeSoughtName + ' (' + o.CandidateCount + ')'; officeSel.appendChild(el); });
+  officeList = offices;
+  buildOfficeOptions('');
 
   const locSel = document.getElementById('filter-locality');
   localities.forEach(l => { const el = document.createElement('option'); el.value = l.LocalityName; el.textContent = l.LocalityName; locSel.appendChild(el); });
+}
+
+// Office dropdown: condensed OfficeName values (offices.json), under a heading per Office Group.
+// Picking an Office Group narrows the list to that group; a still-valid choice is kept.
+let officeList = [];
+function buildOfficeOptions(group) {
+  const sel = document.getElementById('filter-office');
+  const keep = sel.value;
+  const list = group === 'Governor' ? officeList.filter(o => o.OfficeName === 'Governor')
+             : group ? officeList.filter(o => o.OfficeGroup === group) : officeList;
+  sel.innerHTML = '';
+  const all = document.createElement('option');
+  all.value = ''; all.textContent = group ? 'All ' + group + ' offices' : 'All Offices';
+  sel.appendChild(all);
+  const opt = o => { const el = document.createElement('option'); el.value = o.OfficeName;
+                     el.textContent = o.OfficeName + ' (' + Number(o.CandidateCount).toLocaleString() + ')'; return el; };
+  if (group) {
+    list.forEach(o => sel.appendChild(opt(o)));
+  } else {
+    let og = null, cur = null;
+    list.forEach(o => {
+      if (o.OfficeGroup !== cur) { cur = o.OfficeGroup; og = document.createElement('optgroup');
+        og.label = cur === 'Local' ? 'Other' : cur; sel.appendChild(og); }
+      og.appendChild(opt(o));
+    });
+  }
+  sel.value = list.some(o => o.OfficeName === keep) ? keep : '';
 }
 
 function updateMeta(meta) {
@@ -445,7 +472,7 @@ function applyFilters() {
 
   filtered = allCandidates.filter(c => {
     if (search) {
-      const hay = [c.CandidateFirstName,c.CandidateLastName,c.CandidateFullName,c.LocalityName,c.DistrictName,c.OfficeSoughtName,c.CommitteeName].join(' ').toLowerCase();
+      const hay = [c.CandidateFirstName,c.CandidateLastName,c.CandidateFullName,c.LocalityName,c.DistrictName,c.OfficeName,c.OfficeSoughtName,c.CommitteeName].join(' ').toLowerCase();
       if (!hay.includes(search)) return false;
     }
     if (year) {
@@ -454,9 +481,9 @@ function applyFilters() {
     }
     if (offType && c.OfficeType !== offType) return false;
     // "Governor" is an office inside the Statewide group, not a group of its own
-    if (offGroup === 'Governor') { if (c.OfficeSoughtName !== 'Governor') return false; }
+    if (offGroup === 'Governor') { if (c.OfficeName !== 'Governor') return false; }
     else if (offGroup && c.OfficeGroup !== offGroup) return false;
-    if (office && c.OfficeSoughtName !== office) return false;
+    if (office && c.OfficeName !== office) return false;
     if (locality && c.LocalityName !== locality) return false;
     if (party && partyOf(c) !== party) return false;
     if (won !== '' && String(c.Won) !== won) return false;
@@ -474,6 +501,7 @@ function applyFilters() {
 function clearFilters() {
   ['search','filter-year','filter-office-type','filter-office-group','filter-office','filter-locality','filter-party','filter-won']
     .forEach(id => { const el = document.getElementById(id); el.value = ''; });
+  buildOfficeOptions('');
   applyFilters();
 }
 
@@ -515,7 +543,7 @@ function renderTable() {
     return `<tr onclick="showDetail(${c.SummaryId})">
       <td class="name-cell">${name}<div class="committee">${c.CommitteeCode||''}</div></td>
       <td>${c.ElectionDate||'—'}</td>
-      <td title="${c.OfficeSoughtName||''}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.OfficeSoughtName||'—'}</td>
+      <td title="As filed: ${c.OfficeSoughtName||''}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.OfficeName||c.OfficeSoughtName||'—'}</td>
       <td>${c.LocalityName||'—'}</td>
       <td>${badge}</td><td>${votes}</td><td>${won}</td><td>${money}</td><td>${distHtml}</td>
     </tr>`;
@@ -533,11 +561,11 @@ function showDetail(id) {
   };
   document.getElementById('modal-body').innerHTML = `
     <h2>${name}</h2>
-    <div class="modal-sub">${c.CommitteeCode||''} &nbsp;·&nbsp; ${c.ElectionDate||''} &nbsp;·&nbsp; ${c.OfficeSoughtName||''}</div>
+    <div class="modal-sub">${c.CommitteeCode||''} &nbsp;·&nbsp; ${c.ElectionDate||''} &nbsp;·&nbsp; ${c.OfficeName||c.OfficeSoughtName||''}</div>
     <div class="modal-grid">
       <div class="modal-section"><h3>Election</h3>
         ${row('Election Date',c.ElectionDate)}${row('Election Name',c.ElectionName)}
-        ${row('Office',c.OfficeSoughtName)}${row('Office Type',c.OfficeType)}
+        ${row('Office',c.OfficeName)}${row('Office (as filed)',c.OfficeSoughtName)}${row('Office Type',c.OfficeType)}
         ${row('Locality',c.LocalityName)}${row('District',c.DistrictName)}
         ${row('Filed Party',c.PoliticalPartyName)}${row('Result Party',c.PartyCode)}
         ${row('Total Votes',c.TotalVotes,v=>parseInt(v).toLocaleString())}
