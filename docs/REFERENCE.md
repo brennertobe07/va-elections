@@ -68,6 +68,11 @@ Voter file: only `VAN_MatchStatus` (whether the candidate matched; not displayed
 `DNCDemPartySupport`. This site is public, so voter-file IDs and VAN / DNC model scores can't go
 here. `export_candidates.py` stops if any of them comes back from its query.
 
+**History purged 2026-12-09.** Older `data/candidates.json` versions (through the Dec 7 cleanup commit) still held
+those fields, so the history was rewritten to drop them and force-pushed. Commit IDs before Dec 9 changed: delete any
+other clone and clone again; pushing from an old clone would bring the data back. A GitHub Support request to clear the
+cached old commits was filed 2026-12-09.
+
 Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
 (proposed), `SD` + `SD_Member` + `SD_Party`, `HD` + `HD_Member` + `HD_Party`,
 `District_MatchStatus`, `RefreshDate`.
