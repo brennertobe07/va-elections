@@ -473,7 +473,8 @@ function applyFilters() {
   filtered = allCandidates.filter(c => {
     if (search) {
       const hay = [c.CandidateFirstName,c.CandidateLastName,c.CandidateFullName,c.LocalityName,c.DistrictName,c.OfficeName,c.OfficeSoughtName,c.CommitteeName].join(' ').toLowerCase();
-      if (!hay.includes(search)) return false;
+      // every word must appear somewhere ("fairfax chair" finds Fairfax County chair candidates)
+      if (!search.split(/\s+/).every(w => hay.includes(w))) return false;
     }
     if (year) {
       const k = dateKey(c.ElectionDate);
