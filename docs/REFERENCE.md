@@ -49,7 +49,7 @@ removed. Vantage work does NOT go in this repo.
 |------|---------|----------------------|
 | `candidates.json` | 8,892 | The main dataset. One row per candidate-election summary, including a committee's earlier races (since 2026-12-09). See schema below. |
 | `elections.json` | 102 | `ElectionDate`, `ElectionName`, `ElectionYear` — populates the Year filter. |
-| `offices.json` | 27 | `OfficeSoughtName`, `OfficeType`, `CandidateCount` — populates the Office filter (with counts). |
+| `offices.json` | 27 | `OfficeGroup`, `OfficeName` (condensed office, since 2026-12-08), `CandidateCount` — populates the Office filter (with counts), in display order. |
 | `localities.json` | 133 | `LocalityName`, `CandidateCount` — populates the Locality filter. |
 | `meta.json` | — | Summary stats + `LastRefreshDate` + `ExportedBy` — shown in the header meta bar. |
 
