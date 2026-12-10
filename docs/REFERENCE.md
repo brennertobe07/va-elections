@@ -52,6 +52,7 @@ removed. Vantage work does NOT go in this repo.
 | `offices.json` | 27 | `OfficeGroup`, `OfficeName` (condensed office, since 2026-12-08), `CandidateCount` — populates the Office filter (with counts), in display order. |
 | `localities.json` | 133 | `LocalityName`, `CandidateCount` — populates the Locality filter. |
 | `meta.json` | — | Summary stats + `LastRefreshDate` + `ExportedBy` (+ `NotFiledCount`) — shown in the header meta bar. |
+| `seats.json` | ~4,060 seats | Added 2026-12-09, loaded when the Seats up tab opens. `seats`: local seats up in the next 5 years from the shared election calendar (`SeatId`, `ElectionYear`, `ElectionDate`, `ElectionType`, `OfficeGroup`, `OfficeTitle`, `Locality`, `Town`, `District`, `Seats`, `TermYears`, `Confidence`, `Candidates` = SummaryIds). `unplaced`: candidates whose race matches no seat (`SummaryId`, `ElectionYear`, `Reason`). |
 | `notfiled.json` | 111 | Added 2026-12-09. Sitting legislators whose seat is up next cycle with no committee filing naming it yet: `ElectionYear`, `Chamber`, `District`, `MemberName`, `Party`, `LastCommitteeCode`, `LastCommitteeElection`. |
 
 ### `candidates.json` record schema
@@ -101,6 +102,11 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), Won marker, the race's district under the locality (`distLine()`: `DistrictName` without its filing label, e.g.
   "Election - Braddock District" → "Braddock District"; blank for countywide / at-large races; added 2026-12-09), CD/SD/HD district tags. **Capped at 500 rows** —
   footer prompts to narrow filters when more match.
+- **Tabs** (2026-12-09): Candidates (everything above) and **Seats up**: year + locality pickers and a "No one filed
+  yet" filter. No locality = one row per locality (races, seats, candidates filed, races with no one filed; click to
+  open). A locality = its seats in office order (constitutional officers, supervisors with Chairman first, school
+  board, towns), each with candidate chips (★, party letter; click opens the card) or "No one filed yet"; unplaced
+  candidates for that locality show in the summary line. Local offices only (the calendar has no GA seats).
 - **Not-yet-filed section** (under the filters, collapsed): sitting legislators up this cycle who haven't filed
   (`notfiled.json`), with a note that it is not a list of who is running. Hidden if the file is missing or empty.
 - **Detail modal** (click a row → by `SummaryId`): three sections — Election (incl. Won, Incumbent and "Times won this office (since 2016)" rows),

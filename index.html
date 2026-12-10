@@ -281,6 +281,24 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* Tabs + Seats up view (added 2026-12-09) */
+  .tabs { display: flex; gap: 4px; margin: 12px 20px 0; border-bottom: 2px solid #dde1e8; }
+  .tab { padding: 8px 16px; font-size: 0.85rem; font-weight: 600; color: #555; background: none; border: none;
+         border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; }
+  .tab.active { color: #1a5cb0; border-bottom-color: #3a6bc7; }
+  .seats-note { font-size: 0.74rem; color: #666; margin-top: 8px; }
+  .seats-summary { font-size: 0.8rem; color: #333; margin: 10px 20px 0; }
+  .seats-summary b { color: #1a1a2e; }
+  .cand-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 10px; background: #eef2fb;
+               color: #1a1a2e; font-size: 0.76rem; cursor: pointer; white-space: nowrap; }
+  .cand-chip:hover { background: #dbe5f7; }
+  .cand-chip .pty { font-weight: 700; margin-left: 4px; font-size: 0.7rem; }
+  .cand-chip .pty-D { color: #1a5cb0; } .cand-chip .pty-R { color: #b01a1a; } .cand-chip .pty-O { color: #777; }
+  .open-seat { color: #b26a00; font-weight: 600; font-size: 0.76rem; }
+  #seats-table tbody tr { cursor: default; }
+  #seats-table tbody tr.loc-row { cursor: pointer; }
+  .seat-sub { font-size: 0.68rem; color: #999; }
+
   .page-footer { text-align: center; padding: 12px; font-size: 0.72rem; color: #aaa; }
 </style>
 </head>
@@ -292,6 +310,12 @@
   <div id="meta-bar">Loading...</div>
 </div>
 
+<div class="tabs">
+  <button class="tab active" id="tab-candidates" onclick="showTab('candidates')">Candidates</button>
+  <button class="tab" id="tab-seats" onclick="showTab('seats')">Seats up</button>
+</div>
+
+<div id="view-candidates">
 <div class="filter-panel">
   <h2>Filter Candidates</h2>
   <div class="filter-row">
@@ -398,6 +422,28 @@
     </thead>
     <tbody id="table-body"></tbody>
   </table>
+</div>
+</div><!-- /view-candidates -->
+
+<div id="view-seats" style="display:none">
+  <div class="filter-panel">
+    <h2>Seats up</h2>
+    <div class="filter-row">
+      <div class="filter-group"><label>Election year</label><select id="seat-year" onchange="renderSeats()"></select></div>
+      <div class="filter-group"><label>Locality</label>
+        <select id="seat-locality" onchange="renderSeats()"><option value="">All localities (summary)</option></select></div>
+      <div class="filter-group"><label>Show</label>
+        <select id="seat-show" onchange="renderSeats()"><option value="">All seats</option><option value="open">No one filed yet</option></select></div>
+    </div>
+    <div class="seats-note">Local seats on the ballot, from the shared Virginia election calendar, with the candidates whose campaign
+      committee filing with ELECT names that race. General Assembly seats aren't in the calendar; see the Candidates tab and its
+      "haven't filed yet" list. Many candidates file late, so an open seat often just means no one has filed yet.</div>
+  </div>
+  <div class="seats-summary" id="seats-summary"></div>
+  <div class="table-wrap">
+    <div id="seats-loading"><span class="spinner"></span>Loading seats...</div>
+    <table id="seats-table" style="display:none"><thead id="seats-head"></thead><tbody id="seats-body"></tbody></table>
+  </div>
 </div>
 
 <div class="page-footer" id="page-footer"></div>
@@ -631,6 +677,101 @@ function distText(c) {
        .replace(/^Congressional District (\d+)$/i, 'District $1');
 }
 function distLine(c) { const d = distText(c); return d ? `<div class="committee">${d}</div>` : ''; }
+
+// ---- Seats up (added 2026-12-09): seats.json = shared election calendar + filed candidates ----
+let seatsData = null, seatsLoading = false;
+const SEAT_ORDER = ["Commonwealth's Attorney", 'Sheriff', 'Treasurer', 'Commissioner of Revenue', 'Clerk of Court',
+  'Board of Supervisors', 'City Council', 'School Board', 'Mayor', 'Town Council', 'Soil & Water Conservation'];
+const esc = v => txt(v).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+function showTab(which) {
+  document.getElementById('view-candidates').style.display = which === 'candidates' ? '' : 'none';
+  document.getElementById('view-seats').style.display = which === 'seats' ? '' : 'none';
+  document.getElementById('tab-candidates').classList.toggle('active', which === 'candidates');
+  document.getElementById('tab-seats').classList.toggle('active', which === 'seats');
+  if (which === 'seats') loadSeats();
+}
+
+function loadSeats() {
+  if (seatsData || seatsLoading) return;
+  seatsLoading = true;
+  fetch('data/seats.json').then(r => r.json()).then(d => {
+    seatsData = d;
+    if(!Object.keys(candidateMap).length) allCandidates.forEach(c=>{candidateMap[c.SummaryId]=c;});
+    const years = [...new Set(d.seats.map(x => x.ElectionYear))].sort();
+    document.getElementById('seat-year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+    document.getElementById('seats-loading').style.display = 'none';
+    document.getElementById('seats-table').style.display = 'table';
+    renderSeats();
+  }).catch(e => { document.getElementById('seats-loading').innerHTML = 'Error loading seats: ' + e.message; });
+}
+
+function seatPlace(x) {
+  const d = x.District && !/^at large \/ (town|city)wide$/i.test(x.District) ? x.District : (x.Seats > 1 ? 'At large' : 'Countywide');
+  return x.Town ? `Town of ${esc(x.Town)}${x.District && !/wide$/i.test(x.District) ? ' · ' + esc(x.District) : ''}` : esc(d);
+}
+
+function candChip(id) {
+  const c = candidateMap[id]; if (!c) return '';
+  const name = (c.CandidateFullName || ((c.CandidateFirstName||'') + ' ' + (c.CandidateLastName||''))).trim();
+  const p = partyOf(c), cls = p.includes('Democratic') ? 'D' : p.includes('Republican') ? 'R' : 'O';
+  const plbl = p.includes('Democratic') ? 'D' : p.includes('Republican') ? 'R' : (p ? p.charAt(0) : '');
+  const star = c.IsIncumbent ? `<span class="inc-star" title="Incumbent">★${c.TermsWon > 1 ? '<sup>' + c.TermsWon + '</sup>' : ''}</span>` : '';
+  return `<span class="cand-chip" onclick="showDetail(${c.SummaryId})">${esc(name)}${star}<span class="pty pty-${cls}">${esc(plbl)}</span></span>`;
+}
+
+function renderSeats() {
+  if (!seatsData) return;
+  const yr = +document.getElementById('seat-year').value;
+  const locSel = document.getElementById('seat-locality'), loc = locSel.value;
+  const openOnly = document.getElementById('seat-show').value === 'open';
+  const yearSeats = seatsData.seats.filter(x => x.ElectionYear === yr);
+  // locality list for this year
+  const locs = [...new Set(yearSeats.map(x => x.Locality))].sort();
+  locSel.innerHTML = '<option value="">All localities (summary)</option>' +
+    locs.map(l => `<option value="${esc(l)}"${l === loc ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const cur = locs.includes(loc) ? loc : '';
+  const head = document.getElementById('seats-head'), body = document.getElementById('seats-body');
+  const unplaced = seatsData.unplaced.filter(u => u.ElectionYear === yr);
+  const totSeats = yearSeats.reduce((a, x) => a + (x.Seats || 1), 0);
+  const open = yearSeats.filter(x => !x.Candidates.length);
+
+  if (!cur) {   // summary by locality
+    document.getElementById('seats-summary').innerHTML =
+      `<b>${yr}</b>: ${totSeats.toLocaleString()} local seats in ${yearSeats.length.toLocaleString()} races across ${locs.length} localities · ` +
+      `${(yearSeats.length - open.length).toLocaleString()} races with at least one candidate filed · <b>${open.length.toLocaleString()}</b> with no one filed yet. Click a locality for its seats.`;
+    head.innerHTML = '<tr><th>Locality</th><th>Races</th><th>Seats</th><th>Candidates filed</th><th>Races with no one filed</th></tr>';
+    const rows = locs.map(l => { const r = yearSeats.filter(x => x.Locality === l);
+      return { l, races: r.length, seats: r.reduce((a, x) => a + (x.Seats || 1), 0),
+               cands: r.reduce((a, x) => a + x.Candidates.length, 0), open: r.filter(x => !x.Candidates.length).length }; })
+      .filter(r => !openOnly || r.open);
+    body.innerHTML = rows.map(r => `<tr class="loc-row" onclick="pickSeatLocality('${esc(r.l).replace(/'/g, "\\'")}')">
+      <td class="name-cell">${esc(r.l)}</td><td>${r.races}</td><td>${r.seats}</td><td>${r.cands}</td>
+      <td>${r.open ? '<span class="open-seat">' + r.open + '</span>' : '0'}</td></tr>`).join('');
+    return;
+  }
+
+  let rows = yearSeats.filter(x => x.Locality === cur);
+  const lo = rows.filter(x => !x.Candidates.length).length;
+  rows = rows.filter(x => !openOnly || !x.Candidates.length).sort((a, b) =>
+    (SEAT_ORDER.indexOf(a.OfficeGroup) - SEAT_ORDER.indexOf(b.OfficeGroup))
+    || txt(a.Town).localeCompare(txt(b.Town))
+    || (/^chair/i.test(b.District || '') - /^chair/i.test(a.District || ''))
+    || (/^at large/i.test(b.District || '') - /^at large/i.test(a.District || ''))
+    || txt(a.District).localeCompare(txt(b.District), undefined, {numeric: true}));
+  const here = unplaced.filter(u => candidateMap[u.SummaryId] && candidateMap[u.SummaryId].LocalityName === cur);
+  document.getElementById('seats-summary').innerHTML =
+    `<b>${esc(cur)} — ${yr}</b>: ${rows.length} races shown · <b>${lo}</b> with no one filed yet` +
+    (here.length ? ` · ${here.length} filed for a seat the calendar has up in another year: ` + here.map(u => candChip(u.SummaryId)).join('') : '') +
+    ` · <a href="#" onclick="pickSeatLocality('');return false">back to all localities</a>`;
+  head.innerHTML = '<tr><th>Office</th><th>District / Town</th><th>Seats</th><th>Term</th><th>Filed so far</th></tr>';
+  body.innerHTML = rows.map(x => `<tr>
+      <td class="name-cell">${esc(x.OfficeTitle)}${x.ElectionType && x.ElectionType !== 'Regular' ? '<div class="seat-sub">' + esc(x.ElectionType) + '</div>' : ''}</td>
+      <td>${seatPlace(x)}</td><td>${x.Seats || '—'}</td><td>${x.TermYears ? x.TermYears + ' yr' : '—'}</td>
+      <td>${x.Candidates.length ? x.Candidates.map(candChip).join('') : '<span class="open-seat">No one filed yet</span>'}</td></tr>`).join('');
+}
+
+function pickSeatLocality(l) { document.getElementById('seat-locality').value = l; renderSeats(); }
 
 let candidateMap = {};
 function showDetail(id) {
