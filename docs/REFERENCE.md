@@ -47,7 +47,7 @@ removed. Vantage work does NOT go in this repo.
 ### Data files (`data/`)
 | File | Records | Purpose / key fields |
 |------|---------|----------------------|
-| `candidates.json` | 8,892 | The main dataset. One row per candidate-election summary, including a committee's earlier races (since 2026-12-09). See schema below. |
+| `candidates.json` | 9,052 | The main dataset. One row per candidate-election summary, including a committee's earlier races and U.S. House candidates (both since 2026-12-09). See schema below. |
 | `elections.json` | 102 | `ElectionDate`, `ElectionName`, `ElectionYear` — populates the Year filter. |
 | `offices.json` | 27 | `OfficeGroup`, `OfficeName` (condensed office, since 2026-12-08), `CandidateCount` — populates the Office filter (with counts), in display order. |
 | `localities.json` | 133 | `LocalityName`, `CandidateCount` — populates the Locality filter. |
@@ -56,13 +56,16 @@ removed. Vantage work does NOT go in this repo.
 ### `candidates.json` record schema
 Identity / election: `SummaryId` (modal key), `CandidateFullName` (+ First/Middle/Last/Suffix),
 `CommitteeCode`, `CommitteeName`, `CandidateId`, `ElectionDate`, `ElectionName`,
-`OfficeSoughtName`, `OfficeType` (State/Local), `OfficeGroup`, `LocalityName`,
+`OfficeSoughtName`, `OfficeType` (Federal/State/Local), `OfficeGroup`, `LocalityName`,
 `DistrictName`, `PoliticalPartyName`, `PartyCode`, `TotalVotes`, `Won`, `IsIncumbent` (0/1, held this office
 going into this race; elected-data refresh Step 4b, added 2026-12-09).
 
 Campaign finance: `ContributionCount`, `TotalAmount`, `MaxAmount`, `AvgAmount`,
 `FirstContribDate`, `LastContribDate`, `LastDType`, `HasFedContrib`,
 `HasStateContrib`, `HasDPVAContrib`, `HasABContrib` (ActBlue).
+
+U.S. House rows (OfficeGroup `Congress`, from election results; their committees are with the FEC) have no
+`CommitteeCode`, money, locality or voter-file fields; the table shows "U.S. House (FEC)" under the name.
 
 Voter file: only `VAN_MatchStatus` (whether the candidate matched; not displayed).
 **Never exported (removed 2026-12-07):** `StateFileID`, `VoterRegistrationid`, `LikelyParty`,
@@ -83,7 +86,7 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
 ## Features
 
 - **Filter panel:** free-text search (name/office/locality/committee/district),
-  Election Year, Office Type (State/Local), Office Group (Governor, HoD, BOS,
+  Election Year, Office Type (Federal/State/Local), Office Group (Governor, Congress, HoD, BOS,
   School Board, Sheriff, …), specific Office, Locality, Party, Result
   (Winners / Non-winners / ★ Incumbents).
 - **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,

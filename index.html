@@ -295,6 +295,7 @@
       <label>Office Type</label>
       <select id="filter-office-type">
         <option value="">All Types</option>
+        <option value="Federal">Federal</option>
         <option value="State">State</option>
         <option value="Local">Local</option>
       </select>
@@ -305,6 +306,7 @@
         <option value="">All Groups</option>
         <option value="Statewide">Statewide</option>
         <option value="Governor">Governor</option>
+        <option value="Congress">Congress (U.S. House)</option>
         <option value="State Senate">State Senate</option>
         <option value="House of Delegates">House of Delegates</option>
         <option value="Board of Supervisors">Board of Supervisors</option>
@@ -546,7 +548,7 @@ function renderTable() {
     const dists = [c.Current_CD?'CD-'+c.Current_CD:'',c.SD?'SD-'+c.SD:'',c.HD?'HD-'+c.HD:''].filter(Boolean);
     const distHtml = dists.length ? '<div class="district-tags">'+dists.map(d=>`<span class="dist-tag">${d}</span>`).join('')+'</div>' : '<span class="null-val">—</span>';
     return `<tr onclick="showDetail(${c.SummaryId})">
-      <td class="name-cell">${name}${star}<div class="committee">${c.CommitteeCode||''}</div></td>
+      <td class="name-cell">${name}${star}<div class="committee">${c.CommitteeCode||(c.OfficeGroup==='Congress'?'U.S. House (FEC)':'')}</div></td>
       <td>${c.ElectionDate||'—'}</td>
       <td title="As filed: ${c.OfficeSoughtName||''}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.OfficeName||c.OfficeSoughtName||'—'}</td>
       <td>${c.LocalityName||'—'}</td>
