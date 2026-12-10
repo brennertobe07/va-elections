@@ -93,7 +93,8 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   (Winners / Non-winners / ★ Incumbents).
 - **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,
   Total Raised); party badge (`PartyCode` from results, else the party filed with the
-  committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), Won marker, CD/SD/HD district tags. **Capped at 500 rows** —
+  committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), Won marker, the race's district under the locality (`distLine()`: `DistrictName` without its filing label, e.g.
+  "Election - Braddock District" → "Braddock District"; blank for countywide / at-large races; added 2026-12-09), CD/SD/HD district tags. **Capped at 500 rows** —
   footer prompts to narrow filters when more match.
 - **Not-yet-filed section** (under the filters, collapsed): sitting legislators up this cycle who haven't filed
   (`notfiled.json`), with a note that it is not a list of who is running. Hidden if the file is missing or empty.
