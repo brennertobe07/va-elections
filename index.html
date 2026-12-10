@@ -184,6 +184,7 @@
 
   .money { color: #1a5cb0; font-weight: 600; }
   .inc-star { color: #c98a00; font-weight: 700; margin-left: 5px; cursor: help; font-size: 0.95em; }
+  tr.race-start td { border-top: 2px solid #b9c4d8; }
   .inc-star sup { font-size: 0.7em; margin-left: 1px; }
   .null-val { color: #bbb; font-style: italic; font-size: 0.7rem; }
 
@@ -544,19 +545,41 @@ function sortBy(col) {
   sortData(); renderTable();
 }
 
+// Race = same election, office, locality and district (2026-12-09). Every sort keeps a race's candidates
+// together: Locality sorts locality > office > district, Office sorts office > locality > district, any
+// other column breaks ties by election (newest first) and race. Within a race: winner, votes, last name.
+const txt = v => (v===null||v===undefined) ? '' : String(v);
+const officeOf = c => c.OfficeName || c.OfficeSoughtName || '';
+// Statewide, General Assembly and U.S. House races aren't run by locality: a candidate's locality is home,
+// so those races group on office + district only.
+const AREA_RACES = ['Statewide','State Senate','House of Delegates','Congress'];
+const raceLoc = c => AREA_RACES.includes(c.OfficeGroup) ? '' : txt(c.LocalityName);
+const raceKey = c => [dateKey(c.ElectionDate)||'', raceLoc(c), officeOf(c), distText(c)].join('|');
+function withinRace(a,b) {
+  return (b.Won?1:0)-(a.Won?1:0) || (b.TotalVotes||0)-(a.TotalVotes||0)
+      || txt(a.CandidateLastName).localeCompare(txt(b.CandidateLastName));
+}
+function byDateDesc(a,b) { return txt(dateKey(b.ElectionDate)).localeCompare(txt(dateKey(a.ElectionDate))); }
 function sortData() {
   filtered.sort((a,b) => {
-    let va=a[sortCol], vb=b[sortCol];
+    if (sortCol==='LocalityName' || sortCol==='OfficeName') {
+      const [k1,k2] = sortCol==='LocalityName' ? [raceLoc, officeOf] : [officeOf, raceLoc];
+      return (k1(a).localeCompare(k1(b)))*sortDir || k2(a).localeCompare(k2(b))
+          || distText(a).localeCompare(distText(b), undefined, {numeric:true}) || byDateDesc(a,b) || withinRace(a,b);
+    }
+    let va=a[sortCol], vb=b[sortCol], r=0;
     if(sortCol==='ElectionDate'){ va=dateKey(va); vb=dateKey(vb); }
-    if(va===null||va===undefined) return 1;
-    if(vb===null||vb===undefined) return -1;
-    if(typeof va==='number') return (va-vb)*sortDir;
-    return String(va).localeCompare(String(vb))*sortDir;
+    const na = va===null||va===undefined||va==='', nb = vb===null||vb===undefined||vb==='';
+    if (na !== nb) return na ? 1 : -1;
+    if (!na) r = (typeof va==='number') ? (va-vb)*sortDir : String(va).localeCompare(String(vb))*sortDir;
+    return r || byDateDesc(a,b) || raceKey(a).localeCompare(raceKey(b), undefined, {numeric:true}) || withinRace(a,b);
   });
 }
 
 function renderTable() {
-  document.getElementById('table-body').innerHTML = filtered.slice(0,PAGE_SIZE).map(c => {
+  const groups = ['ElectionDate','LocalityName','OfficeName'].includes(sortCol);
+  document.getElementById('table-body').innerHTML = filtered.slice(0,PAGE_SIZE).map((c,i,arr) => {
+    const raceStart = groups && i > 0 && raceKey(c) !== raceKey(arr[i-1]);
     const name = (c.CandidateFullName||((c.CandidateFirstName||'')+' '+(c.CandidateLastName||''))).trim();
     const p = partyOf(c);
     let pcls='party-I', plbl=p||'—';
@@ -574,7 +597,7 @@ function renderTable() {
     const money = c.CampaignRaised!==null&&c.CampaignRaised!==undefined ? '<span class="money">$'+parseFloat(c.CampaignRaised).toLocaleString('en-US',{maximumFractionDigits:0})+'</span>' : '<span class="null-val">—</span>';
     const dists = [c.Current_CD?'CD-'+c.Current_CD:'',c.SD?'SD-'+c.SD:'',c.HD?'HD-'+c.HD:''].filter(Boolean);
     const distHtml = dists.length ? '<div class="district-tags">'+dists.map(d=>`<span class="dist-tag">${d}</span>`).join('')+'</div>' : '<span class="null-val">—</span>';
-    return `<tr onclick="showDetail(${c.SummaryId})">
+    return `<tr onclick="showDetail(${c.SummaryId})"${raceStart ? ' class="race-start"' : ''}>
       <td class="name-cell">${name}${star}<div class="committee">${c.CommitteeCode||(c.OfficeGroup==='Congress'?'U.S. House (FEC)':'')}</div></td>
       <td>${c.ElectionDate||'—'}</td>
       <td title="As filed: ${c.OfficeSoughtName||''}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.OfficeName||c.OfficeSoughtName||'—'}</td>
@@ -600,15 +623,14 @@ function renderNotFiled(rows) {
 
 // District within the locality, shown under it (added 2026-12-09). The filing's DistrictName carries
 // labels ("Election - Abingdon District", "Town - Ashland", "Super - Superward 6", "State Senate - 16th District").
-function distLine(c) {
-  let d = (c.DistrictName || '').trim();
-  if (!d) return '';
-  d = d.replace(/^(Election|Special|Super) - /i, '')
+function distText(c) {
+  return (c.DistrictName || '').trim()
+       .replace(/^(Election|Special|Super) - /i, '')
        .replace(/^Town - (.*)$/i, 'Town of $1')
        .replace(/^(House Of Delegates|State Senate) - /i, '')
        .replace(/^Congressional District (\d+)$/i, 'District $1');
-  return d ? `<div class="committee">${d}</div>` : '';
 }
+function distLine(c) { const d = distText(c); return d ? `<div class="committee">${d}</div>` : ''; }
 
 let candidateMap = {};
 function showDetail(id) {

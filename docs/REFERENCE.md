@@ -91,6 +91,11 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   Election Year, Office Type (Federal/State/Local), Office Group (Governor, Congress, HoD, BOS,
   School Board, Sheriff, …), specific Office, Locality, Party, Result
   (Winners / Non-winners / ★ Incumbents).
+- **Race grouping** (2026-12-09): every sort keeps a race's candidates together (`raceKey()`: election + locality +
+  office + district; statewide, Senate, House of Delegates and U.S. House races ignore locality, which is the candidate's
+  home). Locality sorts locality > office > district, Office sorts office > locality > district, other columns break ties
+  by election (newest first) then race. Within a race: winner, votes, last name. A heavier top border starts each race
+  when sorted by Election, Locality or Office.
 - **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,
   Total Raised); party badge (`PartyCode` from results, else the party filed with the
   committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), Won marker, the race's district under the locality (`distLine()`: `DistrictName` without its filing label, e.g.
