@@ -173,7 +173,7 @@
 
 
   .money { color: #1a5cb0; font-weight: 600; }
-  .inc-star { color: #c98a00; font-weight: 700; margin-left: 4px; cursor: help; }
+  .inc-star { color: #c98a00; font-weight: 700; margin-left: 5px; cursor: help; font-size: 0.95em; }
   .null-val { color: #bbb; font-style: italic; font-size: 0.7rem; }
 
   .district-tags { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -539,14 +539,14 @@ function renderTable() {
     else if(p.includes('Libertarian')){pcls='party-L';plbl='Libertarian';}
     const badge = `<span class="party-badge ${pcls}">${plbl.length>20?plbl.substring(0,18)+'…':plbl}</span>`;
     const star = c.IsIncumbent ? '<span class="inc-star" title="Incumbent: held this office going into this race">★</span>' : '';
-    const won = (c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>') + star;
+    const won = c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>';
     const votes = c.TotalVotes!==null&&c.TotalVotes!==undefined ? parseInt(c.TotalVotes).toLocaleString() : '<span class="null-val">—</span>';
     // Campaign receipts for this election's cycle (not the candidate's own giving)
     const money = c.CampaignRaised!==null&&c.CampaignRaised!==undefined ? '<span class="money">$'+parseFloat(c.CampaignRaised).toLocaleString('en-US',{maximumFractionDigits:0})+'</span>' : '<span class="null-val">—</span>';
     const dists = [c.Current_CD?'CD-'+c.Current_CD:'',c.SD?'SD-'+c.SD:'',c.HD?'HD-'+c.HD:''].filter(Boolean);
     const distHtml = dists.length ? '<div class="district-tags">'+dists.map(d=>`<span class="dist-tag">${d}</span>`).join('')+'</div>' : '<span class="null-val">—</span>';
     return `<tr onclick="showDetail(${c.SummaryId})">
-      <td class="name-cell">${name}<div class="committee">${c.CommitteeCode||''}</div></td>
+      <td class="name-cell">${name}${star}<div class="committee">${c.CommitteeCode||''}</div></td>
       <td>${c.ElectionDate||'—'}</td>
       <td title="As filed: ${c.OfficeSoughtName||''}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.OfficeName||c.OfficeSoughtName||'—'}</td>
       <td>${c.LocalityName||'—'}</td>

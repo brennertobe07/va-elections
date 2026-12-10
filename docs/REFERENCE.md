@@ -88,7 +88,7 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   (Winners / Non-winners / ★ Incumbents).
 - **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,
   Total Raised); party badge (`PartyCode` from results, else the party filed with the
-  committee, `PoliticalPartyName`), Won marker plus ★ for incumbents (tooltip), CD/SD/HD district tags. **Capped at 500 rows** —
+  committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (tooltip), Won marker, CD/SD/HD district tags. **Capped at 500 rows** —
   footer prompts to narrow filters when more match.
 - **Detail modal** (click a row → by `SummaryId`): three sections — Election (incl. Won and Incumbent rows),
   Campaign Finance, Districts (incl. current + proposed CD and
