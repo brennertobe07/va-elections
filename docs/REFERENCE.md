@@ -41,7 +41,7 @@ removed. Vantage work does NOT go in this repo.
 ## Architecture
 
 `index.html` is plain HTML/CSS/JS (Open Sans, light theme — note this is a
-*different* look from the Vantage dark theme). On load it `fetch`es all five
+*different* look from the Vantage dark theme). On load it `fetch`es all five (then the optional `notfiled.json`)
 `data/*.json` files in parallel (`loadData()`), then renders.
 
 ### Data files (`data/`)
@@ -51,7 +51,8 @@ removed. Vantage work does NOT go in this repo.
 | `elections.json` | 102 | `ElectionDate`, `ElectionName`, `ElectionYear` — populates the Year filter. |
 | `offices.json` | 27 | `OfficeGroup`, `OfficeName` (condensed office, since 2026-12-08), `CandidateCount` — populates the Office filter (with counts), in display order. |
 | `localities.json` | 133 | `LocalityName`, `CandidateCount` — populates the Locality filter. |
-| `meta.json` | — | Summary stats + `LastRefreshDate` + `ExportedBy` — shown in the header meta bar. |
+| `meta.json` | — | Summary stats + `LastRefreshDate` + `ExportedBy` (+ `NotFiledCount`) — shown in the header meta bar. |
+| `notfiled.json` | 111 | Added 2026-12-09. Sitting legislators whose seat is up next cycle with no committee filing naming it yet: `ElectionYear`, `Chamber`, `District`, `MemberName`, `Party`, `LastCommitteeCode`, `LastCommitteeElection`. |
 
 ### `candidates.json` record schema
 Identity / election: `SummaryId` (modal key), `CandidateFullName` (+ First/Middle/Last/Suffix),
@@ -94,6 +95,8 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   Total Raised); party badge (`PartyCode` from results, else the party filed with the
   committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), Won marker, CD/SD/HD district tags. **Capped at 500 rows** —
   footer prompts to narrow filters when more match.
+- **Not-yet-filed section** (under the filters, collapsed): sitting legislators up this cycle who haven't filed
+  (`notfiled.json`), with a note that it is not a list of who is running. Hidden if the file is missing or empty.
 - **Detail modal** (click a row → by `SummaryId`): three sections — Election (incl. Won, Incumbent and "Times won this office (since 2016)" rows),
   Campaign Finance, Districts (incl. current + proposed CD and
   HD/SD members & parties). Esc or overlay click closes.

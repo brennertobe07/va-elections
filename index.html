@@ -49,6 +49,16 @@
     margin-bottom: 12px;
   }
 
+  /* Not-yet-filed legislators (added 2026-12-09) */
+  .notfiled { background: #fff; border: 1px solid #dde1e8; border-radius: 4px; margin: 10px 20px 0; padding: 10px 18px; }
+  .notfiled summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: #1a5cb0; }
+  .notfiled .nf-note { font-size: 0.74rem; color: #666; margin: 8px 0; }
+  .notfiled table { border-collapse: collapse; width: 100%; font-size: 0.78rem; }
+  .notfiled table th { text-align: left; color: #555; background: #f4f6fa; font-weight: 600; border-bottom: 1px solid #dde1e8;
+                       padding: 4px 8px; position: sticky; top: 0; cursor: default; }
+  .notfiled td { padding: 4px 8px; border-bottom: 1px solid #f0f2f5; }
+  .notfiled .nf-cols { max-height: 360px; overflow-y: auto; }
+
   .filter-row {
     display: flex;
     flex-wrap: wrap;
@@ -358,6 +368,17 @@
   </div>
 </div>
 
+<details class="notfiled" id="notfiled" style="display:none">
+  <summary id="notfiled-title">Sitting legislators who haven't filed yet</summary>
+  <div class="nf-note">These members hold a seat that is up this cycle, but no campaign committee filing with ELECT names the
+    election yet, so they aren't in the candidate list. Many sitting members update their filing late. This is not a list of
+    who is or isn't running. "Filing names" is the election their latest committee filing still lists.</div>
+  <div class="nf-cols"><table>
+    <thead><tr><th>Chamber</th><th>District</th><th>Member</th><th>Party</th><th>Committee</th><th>Filing names</th></tr></thead>
+    <tbody id="notfiled-body"></tbody>
+  </table></div>
+</details>
+
 <div class="table-wrap">
   <div id="loading"><span class="spinner"></span>Loading election data...</div>
   <table id="main-table" style="display:none">
@@ -412,6 +433,8 @@ async function loadData() {
     populateFilters(await eRes.json(), await oRes.json(), await lRes.json());
     updateMeta(await mRes.json());
     applyFilters();
+    // optional file: older exports don't have it
+    fetch('data/notfiled.json').then(r => r.ok ? r.json() : []).then(renderNotFiled).catch(() => {});
     document.getElementById('loading').style.display = 'none';
     document.getElementById('main-table').style.display = 'table';
   } catch(e) {
@@ -559,6 +582,20 @@ function renderTable() {
       <td>${badge}</td><td>${votes}</td><td>${won}</td><td>${money}</td><td>${distHtml}</td>
     </tr>`;
   }).join('');
+}
+
+function renderNotFiled(rows) {
+  if (!rows || !rows.length) return;
+  const yr = rows[0].ElectionYear;
+  const sd = rows.filter(r => r.Chamber === 'SD').length, hd = rows.length - sd;
+  document.getElementById('notfiled-title').textContent =
+    `Sitting legislators up in ${yr} who haven't filed yet (${rows.length}: ${sd} Senate, ${hd} House)`;
+  const pty = p => p === 'D' ? 'Democratic' : p === 'R' ? 'Republican' : (p || '—');
+  document.getElementById('notfiled-body').innerHTML = rows.map(r => `<tr>
+      <td>${r.Chamber === 'SD' ? 'Senate' : 'House'}</td><td>${r.Chamber}-${String(r.District).padStart(3,'0')}</td>
+      <td>${r.MemberName}</td><td>${pty(r.Party)}</td>
+      <td>${r.LastCommitteeCode || '—'}</td><td>${r.LastCommitteeElection || '—'}</td></tr>`).join('');
+  document.getElementById('notfiled').style.display = '';
 }
 
 let candidateMap = {};
