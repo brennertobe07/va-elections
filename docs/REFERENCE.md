@@ -117,6 +117,11 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
 
 ## Data Regeneration
 
+**Nightly since 2026-12-09:** the scheduled task `Elected_Data_Nightly` on the VM (9:15 PM) runs
+`C:\repos\elections\elected-data\nightly_update.py --publish`: new SBE committee filings → summary → export, and it
+commits + pushes `data/` here ("Nightly data refresh <date>") only when something besides `meta.json` changed. So expect
+those commits, and pull before editing `data/` by hand. Details and guards: elected-data `docs/REFERENCE.md`.
+
 The JSON in `data/` is a static export. `meta.json` records `ExportedBy:
 export_candidates.py` and `LastRefreshDate`. The export combines SBE election
 results, campaign-finance, and voter-file/VAN district data (per the candidate
