@@ -11,7 +11,7 @@ data-refresh notes.
 
 ## Quick facts
 - **Repo:** `brennertobe07/va-elections` · **Main file:** `index.html` (plain HTML/CSS/JS, light theme, no build step)
-- **Data:** `data/candidates.json` (~9 MB, 7,602 records) + `elections/offices/localities/meta.json`. Static export, refreshed periodically.
+- **Data:** `data/candidates.json` (8,892 records as of 2026-12-09) + `elections/offices/localities/meta.json`. Static export, refreshed periodically.
 - **Deploy:** commit + push to `main` → GitHub Pages serves it (root path). ~1-2 min; hard-refresh to bust cache.
 - **Data regen:** `C:\repos\elections\elected-data\Export\export_candidates.py` (see `docs/REFERENCE.md`).
 - **Public site: no voter-file IDs or VAN/DNC scores** in `data/` or on the page (removed 2026-12-07).

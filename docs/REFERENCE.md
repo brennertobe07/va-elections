@@ -47,17 +47,18 @@ removed. Vantage work does NOT go in this repo.
 ### Data files (`data/`)
 | File | Records | Purpose / key fields |
 |------|---------|----------------------|
-| `candidates.json` | 7,602 | The main dataset (≈9 MB). One row per candidate-election summary. See schema below. |
-| `elections.json` | 84 | `ElectionDate`, `ElectionName`, `ElectionYear` — populates the Year filter. |
-| `offices.json` | 163 | `OfficeSoughtName`, `OfficeType`, `CandidateCount` — populates the Office filter (with counts). |
-| `localities.json` | 152 | `LocalityName`, `CandidateCount` — populates the Locality filter. |
+| `candidates.json` | 8,892 | The main dataset. One row per candidate-election summary, including a committee's earlier races (since 2026-12-09). See schema below. |
+| `elections.json` | 102 | `ElectionDate`, `ElectionName`, `ElectionYear` — populates the Year filter. |
+| `offices.json` | 27 | `OfficeSoughtName`, `OfficeType`, `CandidateCount` — populates the Office filter (with counts). |
+| `localities.json` | 133 | `LocalityName`, `CandidateCount` — populates the Locality filter. |
 | `meta.json` | — | Summary stats + `LastRefreshDate` + `ExportedBy` — shown in the header meta bar. |
 
 ### `candidates.json` record schema
 Identity / election: `SummaryId` (modal key), `CandidateFullName` (+ First/Middle/Last/Suffix),
 `CommitteeCode`, `CommitteeName`, `CandidateId`, `ElectionDate`, `ElectionName`,
 `OfficeSoughtName`, `OfficeType` (State/Local), `OfficeGroup`, `LocalityName`,
-`DistrictName`, `PoliticalPartyName`, `PartyCode`, `TotalVotes`, `Won`.
+`DistrictName`, `PoliticalPartyName`, `PartyCode`, `TotalVotes`, `Won`, `IsIncumbent` (0/1, held this office
+going into this race; elected-data refresh Step 4b, added 2026-12-09).
 
 Campaign finance: `ContributionCount`, `TotalAmount`, `MaxAmount`, `AvgAmount`,
 `FirstContribDate`, `LastContribDate`, `LastDType`, `HasFedContrib`,
@@ -84,12 +85,12 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
 - **Filter panel:** free-text search (name/office/locality/committee/district),
   Election Year, Office Type (State/Local), Office Group (Governor, HoD, BOS,
   School Board, Sheriff, …), specific Office, Locality, Party, Result
-  (Winners/Non-winners).
+  (Winners / Non-winners / ★ Incumbents).
 - **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,
   Total Raised); party badge (`PartyCode` from results, else the party filed with the
-  committee, `PoliticalPartyName`), Won marker, CD/SD/HD district tags. **Capped at 500 rows** —
+  committee, `PoliticalPartyName`), Won marker plus ★ for incumbents (tooltip), CD/SD/HD district tags. **Capped at 500 rows** —
   footer prompts to narrow filters when more match.
-- **Detail modal** (click a row → by `SummaryId`): three sections — Election,
+- **Detail modal** (click a row → by `SummaryId`): three sections — Election (incl. Won and Incumbent rows),
   Campaign Finance, Districts (incl. current + proposed CD and
   HD/SD members & parties). Esc or overlay click closes.
 
