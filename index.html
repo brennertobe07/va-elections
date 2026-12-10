@@ -173,6 +173,7 @@
 
 
   .money { color: #1a5cb0; font-weight: 600; }
+  .inc-star { color: #c98a00; font-weight: 700; margin-left: 4px; cursor: help; }
   .null-val { color: #bbb; font-style: italic; font-size: 0.7rem; }
 
   .district-tags { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -345,6 +346,7 @@
         <option value="">All</option>
         <option value="1">Winners Only</option>
         <option value="0">Non-Winners</option>
+        <option value="inc">★ Incumbents</option>
       </select>
     </div>
     <button class="btn btn-primary" onclick="applyFilters()">Search</button>
@@ -487,7 +489,8 @@ function applyFilters() {
     if (office && c.OfficeName !== office) return false;
     if (locality && c.LocalityName !== locality) return false;
     if (party && partyOf(c) !== party) return false;
-    if (won !== '' && String(c.Won) !== won) return false;
+    if (won === 'inc') { if (!c.IsIncumbent) return false; }
+    else if (won !== '' && String(c.Won) !== won) return false;
     return true;
   });
 
@@ -535,7 +538,8 @@ function renderTable() {
     else if(p.includes('Republican')){pcls='party-R';plbl=p;}
     else if(p.includes('Libertarian')){pcls='party-L';plbl='Libertarian';}
     const badge = `<span class="party-badge ${pcls}">${plbl.length>20?plbl.substring(0,18)+'…':plbl}</span>`;
-    const won = c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>';
+    const star = c.IsIncumbent ? '<span class="inc-star" title="Incumbent: held this office going into this race">★</span>' : '';
+    const won = (c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>') + star;
     const votes = c.TotalVotes!==null&&c.TotalVotes!==undefined ? parseInt(c.TotalVotes).toLocaleString() : '<span class="null-val">—</span>';
     // Campaign receipts for this election's cycle (not the candidate's own giving)
     const money = c.CampaignRaised!==null&&c.CampaignRaised!==undefined ? '<span class="money">$'+parseFloat(c.CampaignRaised).toLocaleString('en-US',{maximumFractionDigits:0})+'</span>' : '<span class="null-val">—</span>';
@@ -571,6 +575,7 @@ function showDetail(id) {
         ${row('Filed Party',c.PoliticalPartyName)}${row('Result Party',c.PartyCode)}
         ${row('Total Votes',c.TotalVotes,v=>parseInt(v).toLocaleString())}
         ${row('Won',c.Won?'✓ Yes':'No')}
+        ${row('Incumbent',c.IsIncumbent?'★ Yes (held this office going into this race)':'No')}
       </div>
       <div class="modal-section"><h3>Campaign</h3>
         ${row('Committee',c.CommitteeName)}
