@@ -58,7 +58,8 @@ Identity / election: `SummaryId` (modal key), `CandidateFullName` (+ First/Middl
 `CommitteeCode`, `CommitteeName`, `CandidateId`, `ElectionDate`, `ElectionName`,
 `OfficeSoughtName`, `OfficeType` (Federal/State/Local), `OfficeGroup`, `LocalityName`,
 `DistrictName`, `PoliticalPartyName`, `PartyCode`, `TotalVotes`, `Won`, `IsIncumbent` (0/1, held this office
-going into this race; elected-data refresh Step 4b, added 2026-12-09).
+going into this race; elected-data refresh Step 4b, added 2026-12-09), `TermsWon` (earlier wins of the same
+office since 2016) and `WinYears` (their years, e.g. "2018, 2020, 2022").
 
 Campaign finance: `ContributionCount`, `TotalAmount`, `MaxAmount`, `AvgAmount`,
 `FirstContribDate`, `LastContribDate`, `LastDType`, `HasFedContrib`,
@@ -91,9 +92,9 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   (Winners / Non-winners / ★ Incumbents).
 - **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,
   Total Raised); party badge (`PartyCode` from results, else the party filed with the
-  committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (tooltip), Won marker, CD/SD/HD district tags. **Capped at 500 rows** —
+  committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), Won marker, CD/SD/HD district tags. **Capped at 500 rows** —
   footer prompts to narrow filters when more match.
-- **Detail modal** (click a row → by `SummaryId`): three sections — Election (incl. Won and Incumbent rows),
+- **Detail modal** (click a row → by `SummaryId`): three sections — Election (incl. Won, Incumbent and "Times won this office (since 2016)" rows),
   Campaign Finance, Districts (incl. current + proposed CD and
   HD/SD members & parties). Esc or overlay click closes.
 
