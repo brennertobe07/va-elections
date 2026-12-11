@@ -124,7 +124,11 @@
     background: #fff;
     border: 1px solid #dde1e8;
     border-radius: 4px;
-    overflow: clip; /* clip, not hidden: hidden would stop the header sticking */
+    /* 2026-12-11: scrolls inside its own box at every width (was overflow: clip, which cut off
+       right-hand columns with no scrollbar once the window was narrower than the table but wider
+       than the 700px phone rule). The header sticks to the top of this box. */
+    overflow: auto;
+    max-height: calc(100vh - 40px);
   }
 
   table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
@@ -333,7 +337,7 @@
   /* Phones (2026-12-10): the table scrolls sideways inside its own box; the header still sticks within it */
   @media (max-width: 700px) {
     .filter-panel { margin: 12px 8px 0; }
-    .table-wrap { margin: 10px 8px 20px; overflow: auto; max-height: 80vh; }
+    .table-wrap { margin: 10px 8px 20px; max-height: 80vh; }
     .notfiled { margin: 10px 8px 0; }
     /* Candidate card (2026-12-11): full-screen sheet, one column, close button stays in reach */
     .modal-overlay { align-items: stretch; }
