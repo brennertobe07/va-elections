@@ -124,14 +124,19 @@
     background: #fff;
     border: 1px solid #dde1e8;
     border-radius: 4px;
-    overflow: hidden;
+    overflow: clip; /* clip, not hidden: hidden would stop the header sticking */
   }
 
   table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 
   thead tr { background: #3a6bc7; }
 
+  /* Sticky header (2026-12-10): headings stay at the top of the window while the list scrolls */
   thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #3a6bc7;
     color: #fff;
     font-weight: 600;
     font-size: 0.75rem;
@@ -179,6 +184,7 @@
     font-size: 0.72rem;
     padding: 2px 8px;
     border-radius: 3px;
+    white-space: nowrap;
   }
 
 
@@ -410,14 +416,15 @@
     <thead>
       <tr>
         <th onclick="sortBy('CandidateLastName')" data-col="CandidateLastName">Candidate <span class="sort-arrow">↕</span></th>
+        <th>Result</th>
         <th onclick="sortBy('ElectionDate')" data-col="ElectionDate" class="sorted">Election <span class="sort-arrow">↓</span></th>
         <th onclick="sortBy('OfficeName')" data-col="OfficeName">Office <span class="sort-arrow">↕</span></th>
-        <th onclick="sortBy('LocalityName')" data-col="LocalityName">Locality <span class="sort-arrow">↕</span></th>
+        <th title="The district the race is for">District</th>
+        <th onclick="sortBy('LocalityName')" data-col="LocalityName" title="Locality where the candidate lives">Lives in <span class="sort-arrow">↕</span></th>
         <th>Party</th>
         <th onclick="sortBy('TotalVotes')" data-col="TotalVotes">Votes <span class="sort-arrow">↕</span></th>
-        <th>Result</th>
         <th onclick="sortBy('CampaignRaised')" data-col="CampaignRaised" title="Itemized receipts reported by the campaign committee for this election's cycle">Raised <span class="sort-arrow">↕</span></th>
-        <th>Districts</th>
+        <th title="Congressional, State Senate and House districts where the candidate lives">Home districts</th>
       </tr>
     </thead>
     <tbody id="table-body"></tbody>
@@ -514,7 +521,7 @@ function buildOfficeOptions(group) {
   all.value = ''; all.textContent = group ? 'All ' + group + ' offices' : 'All Offices';
   sel.appendChild(all);
   const opt = o => { const el = document.createElement('option'); el.value = o.OfficeName;
-                     el.textContent = o.OfficeName + ' (' + Number(o.CandidateCount).toLocaleString() + ')'; return el; };
+                     el.textContent = officeLabel(o.OfficeName) + ' (' + Number(o.CandidateCount).toLocaleString() + ')'; return el; };
   if (group) {
     list.forEach(o => sel.appendChild(opt(o)));
   } else {
@@ -595,7 +602,7 @@ function sortBy(col) {
 // together: Locality sorts locality > office > district, Office sorts office > locality > district, any
 // other column breaks ties by election (newest first) and race. Within a race: winner, votes, last name.
 const txt = v => (v===null||v===undefined) ? '' : String(v);
-const officeOf = c => c.OfficeName || c.OfficeSoughtName || '';
+const officeOf = c => officeLabel(c.OfficeName || c.OfficeSoughtName); // sorts by the label shown
 // Statewide, General Assembly and U.S. House races aren't run by locality: a candidate's locality is home,
 // so those races group on office + district only.
 const AREA_RACES = ['Statewide','State Senate','House of Delegates','Congress'];
@@ -645,10 +652,12 @@ function renderTable() {
     const distHtml = dists.length ? '<div class="district-tags">'+dists.map(d=>`<span class="dist-tag">${d}</span>`).join('')+'</div>' : '<span class="null-val">—</span>';
     return `<tr onclick="showDetail(${c.SummaryId})"${raceStart ? ' class="race-start"' : ''}>
       <td class="name-cell">${name}${star}<div class="committee">${c.CommitteeCode||(c.OfficeGroup==='Congress'?'U.S. House (FEC)':'')}</div></td>
+      <td>${won}</td>
       <td>${c.ElectionDate||'—'}</td>
-      <td title="As filed: ${c.OfficeSoughtName||''}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.OfficeName||c.OfficeSoughtName||'—'}</td>
-      <td>${c.LocalityName||'—'}${distLine(c)}</td>
-      <td>${badge}</td><td>${votes}</td><td>${won}</td><td>${money}</td><td>${distHtml}</td>
+      <td title="As filed: ${c.OfficeSoughtName||''}" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${officeLabel(c.OfficeName||c.OfficeSoughtName)||'—'}</td>
+      <td>${distText(c)||'<span class="null-val">—</span>'}</td>
+      <td>${c.LocalityName||'—'}</td>
+      <td>${badge}</td><td>${votes}</td><td>${money}</td><td>${distHtml}</td>
     </tr>`;
   }).join('');
 }
@@ -667,7 +676,7 @@ function renderNotFiled(rows) {
   document.getElementById('notfiled').style.display = '';
 }
 
-// District within the locality, shown under it (added 2026-12-09). The filing's DistrictName carries
+// Race district, own column since 2026-12-10 (was under the locality). The filing's DistrictName carries
 // labels ("Election - Abingdon District", "Town - Ashland", "Super - Superward 6", "State Senate - 16th District").
 function distText(c) {
   return (c.DistrictName || '').trim()
@@ -676,7 +685,8 @@ function distText(c) {
        .replace(/^(House Of Delegates|State Senate) - /i, '')
        .replace(/^Congressional District (\d+)$/i, 'District $1');
 }
-function distLine(c) { const d = distText(c); return d ? `<div class="committee">${d}</div>` : ''; }
+// Display only (2026-12-10): "Member, Board of Supervisors" -> "Board of Supervisors". Data and filter values keep the full name.
+function officeLabel(s) { return txt(s).replace(/^Member,\s*/i, ''); }
 
 // ---- Seats up (added 2026-12-09): seats.json = shared election calendar + filed candidates ----
 let seatsData = null, seatsLoading = false;
@@ -784,7 +794,7 @@ function showDetail(id) {
   };
   document.getElementById('modal-body').innerHTML = `
     <h2>${name}</h2>
-    <div class="modal-sub">${c.CommitteeCode||''} &nbsp;·&nbsp; ${c.ElectionDate||''} &nbsp;·&nbsp; ${c.OfficeName||c.OfficeSoughtName||''}</div>
+    <div class="modal-sub">${c.CommitteeCode||''} &nbsp;·&nbsp; ${c.ElectionDate||''} &nbsp;·&nbsp; ${officeLabel(c.OfficeName||c.OfficeSoughtName)}</div>
     <div class="modal-grid">
       <div class="modal-section"><h3>Election</h3>
         ${row('Election Date',c.ElectionDate)}${row('Election Name',c.ElectionName)}

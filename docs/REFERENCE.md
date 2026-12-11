@@ -97,11 +97,16 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   home). Locality sorts locality > office > district, Office sorts office > locality > district, other columns break ties
   by election (newest first) then race. Within a race: winner, votes, last name. A heavier top border starts each race
   when sorted by Election, Locality or Office.
-- **Table:** sortable columns (Candidate, Election, Office, Locality, Votes,
-  Total Raised); party badge (`PartyCode` from results, else the party filed with the
-  committee, `PoliticalPartyName`), ★ after the candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), Won marker, the race's district under the locality (`distLine()`: `DistrictName` without its filing label, e.g.
-  "Election - Braddock District" → "Braddock District"; blank for countywide / at-large races; added 2026-12-09), CD/SD/HD district tags. **Capped at 500 rows** —
-  footer prompts to narrow filters when more match.
+- **Table** (column order since 2026-12-10): Candidate · Result · Election · Office · District · Lives in · Party ·
+  Votes · Raised · Home districts. Sortable: Candidate, Election, Office, Lives in (`LocalityName`), Votes, Raised.
+  Header is sticky (`thead th` `position: sticky`; `.table-wrap` uses `overflow: clip`, since `hidden` breaks sticky).
+  Party badge (`PartyCode` from results, else the party filed with the committee, `PoliticalPartyName`), ★ after the
+  candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), ✓ Won right
+  after the name. District = the race's district in its own column (`distText()`: `DistrictName` without its filing
+  label, e.g. "Election - Braddock District" → "Braddock District"; blank for countywide / at-large races). Office
+  names show without "Member, " (`officeLabel()`, display and sort only; filter values and the card's Office row keep
+  the full name). Home districts = the candidate's CD/SD/HD tags. **Capped at 500 rows** — footer prompts to narrow
+  filters when more match.
 - **Tabs** (2026-12-09): Candidates (everything above) and **Seats up**: year + locality pickers and a "No one filed
   yet" filter. No locality = one row per locality (races, seats, candidates filed, races with no one filed; click to
   open). A locality = its seats in office order (constitutional officers, supervisors with Chairman first, school
