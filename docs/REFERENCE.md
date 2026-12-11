@@ -120,7 +120,8 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   (`notfiled.json`), with a note that it is not a list of who is running. Hidden if the file is missing or empty.
 - **Detail modal** (click a row → by `SummaryId`): three sections — Election (incl. Won, Incumbent and "Times won this office (since 2016)" rows),
   Campaign Finance, Districts (incl. current + proposed CD and
-  HD/SD members & parties). Esc or overlay click closes.
+  HD/SD members & parties). Esc or overlay click closes. On phones (≤700px, 2026-12-11) it is a full-screen sheet:
+  one column, the × stays pinned top-right while scrolling, and `body.modal-open` stops the page behind it scrolling.
 
 ---
 

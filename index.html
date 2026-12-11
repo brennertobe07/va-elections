@@ -335,7 +335,16 @@
     .filter-panel { margin: 12px 8px 0; }
     .table-wrap { margin: 10px 8px 20px; overflow: auto; max-height: 80vh; }
     .notfiled { margin: 10px 8px 0; }
+    /* Candidate card (2026-12-11): full-screen sheet, one column, close button stays in reach */
+    .modal-overlay { align-items: stretch; }
+    .modal { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; padding: 0 14px 24px; overscroll-behavior: contain; }
+    .modal-close { position: sticky; top: 0; float: right; z-index: 2; width: 44px; height: 44px; margin: 6px -6px 0 0; background: #fff; border-radius: 50%; font-size: 1.8rem; color: #555; box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+    .modal h2 { padding-top: 16px; padding-right: 44px; }
+    .modal-grid { grid-template-columns: 1fr; gap: 10px; }
+    .modal-section { padding: 12px; }
+    .modal-row .lbl { white-space: normal; }
   }
+  body.modal-open { overflow: hidden; }
 
   .page-footer { text-align: center; padding: 12px; font-size: 0.72rem; color: #aaa; }
 </style>
@@ -866,10 +875,12 @@ function showDetail(id) {
       </div>
     </div>`;
   document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('modal-overlay').querySelector('.modal').scrollTop = 0;
+  document.body.classList.add('modal-open');
 }
 
 function closeModal(e) { if(e.target===document.getElementById('modal-overlay')) closeModalDirect(); }
-function closeModalDirect() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalDirect() { document.getElementById('modal-overlay').classList.remove('open'); document.body.classList.remove('modal-open'); }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') { closeModalDirect(); closeMultis(); } });
 
 loadData();
