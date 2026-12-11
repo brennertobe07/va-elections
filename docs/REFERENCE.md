@@ -88,10 +88,14 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
 
 ## Features
 
-- **Filter panel:** free-text search (name/office/locality/committee/district),
-  Election Year, Office Type (Federal/State/Local), Office Group (Governor, Congress, HoD, BOS,
-  School Board, Sheriff, …), specific Office, Locality, Party, Result
-  (Winners / Non-winners / ★ Incumbents).
+- **Filter panel:** free-text search (name/office/locality/committee/district), Office Type (Federal/State/Local)
+  and Result (Winners / Non-winners / ★ Incumbents) as plain dropdowns. **Election Year, Office, Locality and Party
+  are tick-box lists** (2026-12-10; `makeMulti()` / `MS[id].sel`, no library): pick several, nothing ticked = all,
+  counts beside each item, applied on Search. Office lists offices under a heading per `OfficeGroup` ("Local" shows
+  as "Other"); ticking a heading ticks the whole group, so the old Office Group dropdown is gone. Locality has a
+  Find box. Year and Party lists are built from `candidates.json` (Party = `partyOf()` values, largest first).
+- **Phones** (≤700px, 2026-12-10): the table scrolls sideways inside its own box (max 80% of the screen tall), with
+  the header sticky inside it.
 - **Race grouping** (2026-12-09): every sort keeps a race's candidates together (`raceKey()`: election + locality +
   office + district; statewide, Senate, House of Delegates and U.S. House races ignore locality, which is the candidate's
   home). Locality sorts locality > office > district, Office sorts office > locality > district, other columns break ties

@@ -305,6 +305,38 @@
   #seats-table tbody tr.loc-row { cursor: pointer; }
   .seat-sub { font-size: 0.68rem; color: #999; }
 
+  /* Tick-box filters (2026-12-10): Year, Office, Locality, Party */
+  .ms { position: relative; }
+  .ms-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 170px; height: 30px;
+            padding: 0 8px; border: 1px solid #ccd0d8; border-radius: 3px; background: #fff; color: #222;
+            font-family: 'Open Sans', sans-serif; font-size: 0.82rem; cursor: pointer; text-align: left; }
+  .ms-wide .ms-btn { width: 250px; }
+  .ms-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms-caret { font-size: 0.7rem; color: #777; }
+  .ms.ms-on .ms-btn { border-color: #3a6bc7; background: #eef2fb; color: #1a5cb0; font-weight: 600; }
+  .ms.open .ms-btn { border-color: #3a6bc7; }
+  .ms-panel { display: none; position: absolute; top: 33px; left: 0; z-index: 50; background: #fff;
+              border: 1px solid #ccd0d8; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+              min-width: 100%; width: max-content; max-width: min(380px, 92vw); padding: 6px 0; }
+  .ms.open .ms-panel { display: block; }
+  .ms .ms-find { display: block; margin: 2px 8px 6px; min-width: 0; width: calc(100% - 16px); }
+  .ms-tools { padding: 0 10px 5px; font-size: 0.72rem; border-bottom: 1px solid #eef0f4; }
+  .ms-tools a { color: #3a6bc7; cursor: pointer; font-weight: 600; }
+  .ms-list { max-height: 330px; overflow-y: auto; padding-top: 4px; }
+  .filter-group .ms-list label { display: flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 0.8rem;
+            cursor: pointer; white-space: nowrap; text-transform: none; letter-spacing: 0; color: #222; font-weight: 400; }
+  .filter-group .ms-list label:hover { background: #f4f6fa; }
+  .filter-group .ms-list label.ms-grp { font-weight: 700; color: #1a5cb0; margin-top: 3px; }
+  .filter-group .ms-list label.ms-sub { padding-left: 28px; }
+  .ms-n { margin-left: auto; padding-left: 12px; color: #999; font-size: 0.7rem; }
+
+  /* Phones (2026-12-10): the table scrolls sideways inside its own box; the header still sticks within it */
+  @media (max-width: 700px) {
+    .filter-panel { margin: 12px 8px 0; }
+    .table-wrap { margin: 10px 8px 20px; overflow: auto; max-height: 80vh; }
+    .notfiled { margin: 10px 8px 0; }
+  }
+
   .page-footer { text-align: center; padding: 12px; font-size: 0.72rem; color: #aaa; }
 </style>
 </head>
@@ -331,7 +363,7 @@
     </div>
     <div class="filter-group">
       <label>Election Year</label>
-      <select id="filter-year"><option value="">All Years</option></select>
+      <div class="ms" id="ms-year"></div>
     </div>
     <div class="filter-group">
       <label>Office Type</label>
@@ -343,46 +375,16 @@
       </select>
     </div>
     <div class="filter-group">
-      <label>Office Group</label>
-      <select id="filter-office-group" onchange="buildOfficeOptions(this.value)">
-        <option value="">All Groups</option>
-        <option value="Statewide">Statewide</option>
-        <option value="Governor">Governor</option>
-        <option value="Congress">Congress (U.S. House)</option>
-        <option value="State Senate">State Senate</option>
-        <option value="House of Delegates">House of Delegates</option>
-        <option value="Board of Supervisors">Board of Supervisors</option>
-        <option value="City Council">City Council</option>
-        <option value="Town Council">Town Council</option>
-        <option value="Mayor">Mayor</option>
-        <option value="School Board">School Board</option>
-        <option value="Commonwealth's Attorney">Commonwealth's Attorney</option>
-        <option value="Sheriff">Sheriff</option>
-        <option value="Treasurer">Treasurer</option>
-        <option value="Clerk of Court">Clerk of Court</option>
-        <option value="Commissioner of Revenue">Commissioner of Revenue</option>
-        <option value="Soil &amp; Water Conservation">Soil &amp; Water Conservation</option>
-        <option value="County Board">County Board</option>
-        <option value="Local">Local</option>
-      </select>
-    </div>
-    <div class="filter-group">
       <label>Office</label>
-      <select id="filter-office"><option value="">All Offices</option></select>
+      <div class="ms ms-wide" id="ms-office"></div>
     </div>
     <div class="filter-group">
       <label>Locality</label>
-      <select id="filter-locality"><option value="">All Localities</option></select>
+      <div class="ms" id="ms-locality"></div>
     </div>
     <div class="filter-group">
       <label>Party</label>
-      <select id="filter-party">
-        <option value="">All Parties</option>
-        <option value="Democratic">Democratic</option>
-        <option value="Republican">Republican</option>
-        <option value="Independent">Independent</option>
-        <option value="Libertarian">Libertarian</option>
-      </select>
+      <div class="ms" id="ms-party"></div>
     </div>
     <div class="filter-group">
       <label>Result</label>
@@ -393,7 +395,7 @@
         <option value="inc">★ Incumbents</option>
       </select>
     </div>
-    <button class="btn btn-primary" onclick="applyFilters()">Search</button>
+    <button class="btn btn-primary" onclick="closeMultis(); applyFilters()">Search</button>
     <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
     <div class="filter-count" id="filter-count"></div>
   </div>
@@ -497,43 +499,84 @@ async function loadData() {
 }
 
 function populateFilters(elections, offices, localities) {
-  const years = [...new Set(elections.map(e => e.ElectionYear).filter(Boolean))].sort().reverse();
-  const yearSel = document.getElementById('filter-year');
-  years.forEach(y => { const o = document.createElement('option'); o.value = y; o.textContent = y; yearSel.appendChild(o); });
-
-  officeList = offices;
-  buildOfficeOptions('');
-
-  const locSel = document.getElementById('filter-locality');
-  localities.forEach(l => { const el = document.createElement('option'); el.value = l.LocalityName; el.textContent = l.LocalityName; locSel.appendChild(el); });
+  // Year and Party lists come from the candidates, with counts; most recent year / largest party first
+  const count = f => { const n = new Map(); allCandidates.forEach(c => { const k = f(c); if (k) n.set(k, (n.get(k) || 0) + 1); }); return n; };
+  const yrs = count(c => (dateKey(c.ElectionDate) || '').substring(0, 4));
+  makeMulti('ms-year', 'All Years', [...yrs].sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([y, n]) => ({ value: y, label: y, count: n })));
+  // Offices under a heading per Office Group (replaces the old Office Group filter); "Local" shows as "Other"
+  const grpName = g => g === 'Local' ? 'Other' : g;
+  const order = [...new Set(offices.map(o => o.OfficeGroup))];
+  makeMulti('ms-office', 'All Offices', order.flatMap(g => offices.filter(o => o.OfficeGroup === g)
+    .map(o => ({ value: o.OfficeName, label: officeLabel(o.OfficeName), count: o.CandidateCount, group: grpName(g) }))));
+  makeMulti('ms-locality', 'All Localities', localities.map(l => ({ value: l.LocalityName, label: l.LocalityName, count: l.CandidateCount })), { search: true });
+  makeMulti('ms-party', 'All Parties', [...count(partyOf)].sort((a, b) => b[1] - a[1])
+    .map(([p, n]) => ({ value: p, label: p, count: n })));
 }
 
-// Office dropdown: condensed OfficeName values (offices.json), under a heading per Office Group.
-// Picking an Office Group narrows the list to that group; a still-valid choice is kept.
-let officeList = [];
-function buildOfficeOptions(group) {
-  const sel = document.getElementById('filter-office');
-  const keep = sel.value;
-  const list = group === 'Governor' ? officeList.filter(o => o.OfficeName === 'Governor')
-             : group ? officeList.filter(o => o.OfficeGroup === group) : officeList;
-  sel.innerHTML = '';
-  const all = document.createElement('option');
-  all.value = ''; all.textContent = group ? 'All ' + group + ' offices' : 'All Offices';
-  sel.appendChild(all);
-  const opt = o => { const el = document.createElement('option'); el.value = o.OfficeName;
-                     el.textContent = officeLabel(o.OfficeName) + ' (' + Number(o.CandidateCount).toLocaleString() + ')'; return el; };
-  if (group) {
-    list.forEach(o => sel.appendChild(opt(o)));
-  } else {
-    let og = null, cur = null;
-    list.forEach(o => {
-      if (o.OfficeGroup !== cur) { cur = o.OfficeGroup; og = document.createElement('optgroup');
-        og.label = cur === 'Local' ? 'Other' : cur; sel.appendChild(og); }
-      og.appendChild(opt(o));
-    });
-  }
-  sel.value = list.some(o => o.OfficeName === keep) ? keep : '';
+// ---- Tick-box filters (2026-12-10) ----
+// MS[id].sel holds the ticked values; nothing ticked = no filter. Ticks apply when Search is clicked.
+// Grouped lists get a heading row per group that ticks all of that group's items (groups of one show the item only).
+const MS = {};
+function makeMulti(id, allLabel, items, opts = {}) {
+  const box = document.getElementById(id);
+  const size = {}; items.forEach(it => { if (it.group !== undefined) size[it.group] = (size[it.group] || 0) + 1; });
+  MS[id] = { sel: new Set(), items, allLabel, size };
+  box.innerHTML = `<button type="button" class="ms-btn" onclick="toggleMulti('${id}')"><span class="ms-txt"></span><span class="ms-caret">▾</span></button>
+    <div class="ms-panel">${opts.search ? `<input type="text" class="ms-find" placeholder="Find..." oninput="findMulti('${id}', this.value)">` : ''}
+      <div class="ms-tools"><a onclick="setMulti('${id}', [])">Clear</a></div><div class="ms-list"></div></div>`;
+  let html = '', cur;
+  items.forEach((it, i) => {
+    const multi = it.group !== undefined && size[it.group] > 1;
+    if (multi && it.group !== cur) html += `<label class="ms-grp"><input type="checkbox" data-grp="${esc(it.group)}"> ${esc(it.group)}</label>`;
+    cur = it.group;
+    html += `<label class="ms-item${multi ? ' ms-sub' : ''}" data-find="${esc(it.label.toLowerCase())}"><input type="checkbox" data-i="${i}"> ${esc(it.label)}`
+          + (it.count != null ? `<span class="ms-n">${Number(it.count).toLocaleString()}</span>` : '') + '</label>';
+  });
+  const list = box.querySelector('.ms-list');
+  list.innerHTML = html;
+  list.addEventListener('change', e => {
+    const cb = e.target, sel = MS[id].sel, put = v => cb.checked ? sel.add(v) : sel.delete(v);
+    if (cb.dataset.grp !== undefined) items.forEach(it => { if (it.group === cb.dataset.grp) put(it.value); });
+    else put(items[+cb.dataset.i].value);
+    syncMulti(id);
+  });
+  syncMulti(id);
 }
+function syncMulti(id) {
+  const m = MS[id], box = document.getElementById(id), on = it => m.sel.has(it.value);
+  box.querySelectorAll('input[data-i]').forEach(cb => cb.checked = on(m.items[+cb.dataset.i]));
+  const full = g => m.items.every(it => it.group !== g || on(it));
+  box.querySelectorAll('input[data-grp]').forEach(cb => {
+    const g = cb.dataset.grp, n = m.items.filter(it => it.group === g && on(it)).length;
+    cb.checked = n === m.size[g]; cb.indeterminate = n > 0 && n < m.size[g];
+  });
+  // Button text: a fully ticked group by its name, else the items; more than 2 = "N selected"
+  const parts = [];
+  m.items.forEach(it => {
+    if (!on(it)) return;
+    if (m.size[it.group] > 1 && full(it.group)) { if (!parts.includes(it.group)) parts.push(it.group); }
+    else parts.push(it.label);
+  });
+  const t = box.querySelector('.ms-txt');
+  t.textContent = !parts.length ? m.allLabel : parts.length <= 2 ? parts.join(', ') : parts.length + ' selected';
+  box.querySelector('.ms-btn').title = parts.join(', ');
+  box.classList.toggle('ms-on', parts.length > 0);
+}
+function setMulti(id, values) { MS[id].sel = new Set(values); syncMulti(id); }
+function closeMultis() { document.querySelectorAll('.ms.open').forEach(b => b.classList.remove('open')); }
+function toggleMulti(id) {
+  const box = document.getElementById(id), open = !box.classList.contains('open');
+  closeMultis();
+  if (open) { box.classList.add('open'); const f = box.querySelector('.ms-find'); if (f) f.focus(); }
+}
+function findMulti(id, q) {
+  q = q.toLowerCase().trim();
+  const box = document.getElementById(id);
+  box.querySelectorAll('.ms-item').forEach(l => l.style.display = !q || l.dataset.find.includes(q) ? '' : 'none');
+  box.querySelectorAll('.ms-grp').forEach(l => l.style.display = q ? 'none' : '');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.ms')) closeMultis(); });
 
 function updateMeta(meta) {
   document.getElementById('meta-bar').innerHTML =
@@ -544,12 +587,8 @@ function updateMeta(meta) {
 
 function applyFilters() {
   const search = document.getElementById('search').value.toLowerCase().trim();
-  const year = document.getElementById('filter-year').value;
   const offType = document.getElementById('filter-office-type').value;
-  const office = document.getElementById('filter-office').value;
-  const locality = document.getElementById('filter-locality').value;
-  const party = document.getElementById('filter-party').value;
-  const offGroup = document.getElementById('filter-office-group').value;
+  const years = MS['ms-year'].sel, offices = MS['ms-office'].sel, locs = MS['ms-locality'].sel, parties = MS['ms-party'].sel;
   const won = document.getElementById('filter-won').value;
 
   filtered = allCandidates.filter(c => {
@@ -558,17 +597,14 @@ function applyFilters() {
       // every word must appear somewhere ("fairfax chair" finds Fairfax County chair candidates)
       if (!search.split(/\s+/).every(w => hay.includes(w))) return false;
     }
-    if (year) {
+    if (years.size) {
       const k = dateKey(c.ElectionDate);
-      if (!k || k.substring(0,4) !== year) return false;
+      if (!k || !years.has(k.substring(0,4))) return false;
     }
     if (offType && c.OfficeType !== offType) return false;
-    // "Governor" is an office inside the Statewide group, not a group of its own
-    if (offGroup === 'Governor') { if (c.OfficeName !== 'Governor') return false; }
-    else if (offGroup && c.OfficeGroup !== offGroup) return false;
-    if (office && c.OfficeName !== office) return false;
-    if (locality && c.LocalityName !== locality) return false;
-    if (party && partyOf(c) !== party) return false;
+    if (offices.size && !offices.has(c.OfficeName)) return false;
+    if (locs.size && !locs.has(c.LocalityName)) return false;
+    if (parties.size && !parties.has(partyOf(c))) return false;
     if (won === 'inc') { if (!c.IsIncumbent) return false; }
     else if (won !== '' && String(c.Won) !== won) return false;
     return true;
@@ -583,9 +619,9 @@ function applyFilters() {
 }
 
 function clearFilters() {
-  ['search','filter-year','filter-office-type','filter-office-group','filter-office','filter-locality','filter-party','filter-won']
-    .forEach(id => { const el = document.getElementById(id); el.value = ''; });
-  buildOfficeOptions('');
+  ['search','filter-office-type','filter-won'].forEach(id => { document.getElementById(id).value = ''; });
+  Object.keys(MS).forEach(id => setMulti(id, []));
+  closeMultis();
   applyFilters();
 }
 
@@ -834,7 +870,7 @@ function showDetail(id) {
 
 function closeModal(e) { if(e.target===document.getElementById('modal-overlay')) closeModalDirect(); }
 function closeModalDirect() { document.getElementById('modal-overlay').classList.remove('open'); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModalDirect(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') { closeModalDirect(); closeMultis(); } });
 
 loadData();
 </script>
