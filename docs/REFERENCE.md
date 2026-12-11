@@ -94,8 +94,8 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   counts beside each item, applied on Search. Office lists offices under a heading per `OfficeGroup` ("Local" shows
   as "Other"); ticking a heading ticks the whole group, so the old Office Group dropdown is gone. Locality has a
   Find box. Year and Party lists are built from `candidates.json` (Party = `partyOf()` values, largest first).
-- **Phones** (≤700px, 2026-12-10): the table scrolls sideways inside its own box (max 80% of the screen tall), with
-  the header sticky inside it.
+- **Phones** (≤700px, 2026-12-10): the table box is at most 80% of the screen tall (it scrolls inside its own box at
+  every width since 2026-12-11; see Table).
 - **Race grouping** (2026-12-09): every sort keeps a race's candidates together (`raceKey()`: election + locality +
   office + district; statewide, Senate, House of Delegates and U.S. House races ignore locality, which is the candidate's
   home). Locality sorts locality > office > district, Office sorts office > locality > district, other columns break ties
@@ -103,7 +103,11 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   when sorted by Election, Locality or Office.
 - **Table** (column order since 2026-12-10): Candidate · Result · Election · Office · District · Lives in · Party ·
   Votes · Raised · Home districts. Sortable: Candidate, Election, Office, Lives in (`LocalityName`), Votes, Raised.
-  Header is sticky (`thead th` `position: sticky`; `.table-wrap` uses `overflow: clip`, since `hidden` breaks sticky).
+  Header is sticky (`thead th` `position: sticky`). Since 2026-12-11 (`a2aec31`) `.table-wrap` is `overflow: auto`
+  with `max-height: calc(100vh - 40px)` at every width, so the table scrolls sideways and down inside its own box and
+  the header sticks to the top of that box. It used to be `overflow: clip` (header stuck to the window), which cut off
+  the right-hand columns with no scrollbar whenever the window was wider than 700px but narrower than the table
+  (~1050px), as a staff user reported. Don't go back to `clip` or `hidden`.
   Party badge (`PartyCode` from results, else the party filed with the committee, `PoliticalPartyName`), ★ after the
   candidate's name for incumbents (★2, ★3 … = times won this office since 2016; tooltip lists the years), ✓ Won right
   after the name. District = the race's district in its own column (`distText()`: `DistrictName` without its filing
