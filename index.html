@@ -201,6 +201,8 @@
               font-weight: 600; background: #f0f0f0; color: #555; }
   .lost-prim { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.72rem;
                font-weight: 600; background: #f6eeee; color: #8a4b4b; }
+  .no-ballot { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.72rem;
+               font-weight: 600; background: #f0f0f0; color: #666; }
   .in-office { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 600;
                background: #e3f1e6; color: #1e6b33; white-space: nowrap; }
   .in-office.elect { background: #fff4d6; color: #8a5a00; }
@@ -722,6 +724,8 @@ function renderTable() {
       : (c.Won ? '<span class="won-yes">✓ Won</span>'
          // 2026-12-14: lost that year's primary for this office, so not on the November ballot
          : c.LostPrimary ? '<span class="lost-prim" title="Lost the primary for this office; not on the November ballot">Lost primary</span>'
+         // 2026-12-14: filed a committee but not on that ballot (withdrew, didn't qualify or lost a convention)
+         : c.NotOnBallot ? '<span class="no-ballot" title="Filed a campaign committee but was not on the ballot: withdrew, didn\'t qualify or lost a convention">Not on ballot</span>'
          : '<span class="null-val">—</span>') + cur;
     const votes = c.TotalVotes!==null&&c.TotalVotes!==undefined ? parseInt(c.TotalVotes).toLocaleString() : '<span class="null-val">—</span>';
     // Campaign receipts for this election's cycle (not the candidate's own giving)
@@ -880,7 +884,7 @@ function showDetail(id) {
         ${row('Locality',c.LocalityName)}${row('District',c.DistrictName)}
         ${row('Filed Party',c.PoliticalPartyName)}${row('Result Party',c.PartyCode)}
         ${row('Total Votes',c.TotalVotes,v=>parseInt(v).toLocaleString())}
-        ${c.IsPrimary ? row('Primary', c.Nominee ? 'Won the nomination' : 'Did not win the nomination') : row('Won',c.Won?'✓ Yes':(c.LostPrimary?'No (lost the primary)':'No'))}
+        ${c.IsPrimary ? row('Primary', c.Nominee ? 'Won the nomination' : 'Did not win the nomination') : row('Won',c.Won?'✓ Yes':(c.LostPrimary?'No (lost the primary)':c.NotOnBallot?'No (not on the ballot)':'No'))}
         ${row('Incumbent',c.IsIncumbent?'★ Yes (held this office going into this race)':'No')}
         ${row('In office now',c.IsCurrent?(c.IsElect?'Won this November; takes office in January':'Yes, holds this seat'):'No')}
         ${row('Times won this office (since 2016)',c.TermsWon?c.TermsWon+' ('+c.WinYears+')':'0')}
