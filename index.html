@@ -193,6 +193,12 @@
 
 
   .money { color: #1a5cb0; font-weight: 600; }
+  .filter-group label.chk-inline { display: flex; align-items: center; gap: 6px; height: 32px; font-size: 0.85rem;
+                                    font-weight: 400; color: #333; text-transform: none; letter-spacing: 0; cursor: pointer; }
+  .nominee { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.78rem; font-weight: 700;
+             background: #eef0fb; color: #3a46a8; }
+  .prim-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: 0.72rem;
+              font-weight: 600; background: #f0f0f0; color: #555; }
   .in-office { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 600;
                background: #e3f1e6; color: #1e6b33; white-space: nowrap; }
   .in-office.elect { background: #fff4d6; color: #8a5a00; }
@@ -412,6 +418,10 @@
         <option value="cur">In office now</option>
       </select>
     </div>
+    <div class="filter-group">
+      <label>Primaries</label>
+      <label class="chk-inline"><input type="checkbox" id="filter-primaries"> Include primaries</label>
+    </div>
     <button class="btn btn-primary" onclick="closeMultis(); applyFilters()">Search</button>
     <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
     <div class="filter-count" id="filter-count"></div>
@@ -607,8 +617,10 @@ function applyFilters() {
   const offType = document.getElementById('filter-office-type').value;
   const years = MS['ms-year'].sel, offices = MS['ms-office'].sel, locs = MS['ms-locality'].sel, parties = MS['ms-party'].sel;
   const won = document.getElementById('filter-won').value;
+  const withPrimaries = document.getElementById('filter-primaries').checked;   // primaries hidden unless ticked (2026-12-13)
 
   filtered = allCandidates.filter(c => {
+    if (c.IsPrimary && !withPrimaries) return false;
     if (search) {
       const hay = [c.CandidateFirstName,c.CandidateLastName,c.CandidateFullName,c.LocalityName,c.DistrictName,c.OfficeName,c.OfficeSoughtName,c.CommitteeName].join(' ').toLowerCase();
       // every word must appear somewhere ("fairfax chair" finds Fairfax County chair candidates)
@@ -638,6 +650,7 @@ function applyFilters() {
 
 function clearFilters() {
   ['search','filter-office-type','filter-won'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('filter-primaries').checked = false;
   Object.keys(MS).forEach(id => setMulti(id, []));
   closeMultis();
   applyFilters();
@@ -701,7 +714,10 @@ function renderTable() {
     // In office now (2026-12-13): this win is the seat they hold now; IsElect = won this November, takes office in January
     const cur = c.IsCurrent ? (c.IsElect ? ' <span class="in-office elect" title="Won this November; takes office in January">Takes office Jan</span>'
                                          : ' <span class="in-office" title="Holds this seat now">In office</span>') : '';
-    const won = (c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>') + cur;
+    // Primary rows (2026-12-13): Nominee = won the primary; Won stays for winning the office
+    const won = c.IsPrimary
+      ? (c.Nominee ? '<span class="nominee" title="Won the primary">Nominee</span>' : '<span class="null-val">—</span>') + '<span class="prim-tag">Primary</span>'
+      : (c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>') + cur;
     const votes = c.TotalVotes!==null&&c.TotalVotes!==undefined ? parseInt(c.TotalVotes).toLocaleString() : '<span class="null-val">—</span>';
     // Campaign receipts for this election's cycle (not the candidate's own giving)
     const money = c.CampaignRaised!==null&&c.CampaignRaised!==undefined ? '<span class="money">$'+parseFloat(c.CampaignRaised).toLocaleString('en-US',{maximumFractionDigits:0})+'</span>' : '<span class="null-val">—</span>';
@@ -859,7 +875,7 @@ function showDetail(id) {
         ${row('Locality',c.LocalityName)}${row('District',c.DistrictName)}
         ${row('Filed Party',c.PoliticalPartyName)}${row('Result Party',c.PartyCode)}
         ${row('Total Votes',c.TotalVotes,v=>parseInt(v).toLocaleString())}
-        ${row('Won',c.Won?'✓ Yes':'No')}
+        ${c.IsPrimary ? row('Primary', c.Nominee ? 'Won the nomination' : 'Did not win the nomination') : row('Won',c.Won?'✓ Yes':'No')}
         ${row('Incumbent',c.IsIncumbent?'★ Yes (held this office going into this race)':'No')}
         ${row('In office now',c.IsCurrent?(c.IsElect?'Won this November; takes office in January':'Yes, holds this seat'):'No')}
         ${row('Times won this office (since 2016)',c.TermsWon?c.TermsWon+' ('+c.WinYears+')':'0')}
