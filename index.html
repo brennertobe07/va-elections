@@ -193,6 +193,9 @@
 
 
   .money { color: #1a5cb0; font-weight: 600; }
+  .in-office { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 600;
+               background: #e3f1e6; color: #1e6b33; white-space: nowrap; }
+  .in-office.elect { background: #fff4d6; color: #8a5a00; }
   .inc-star { color: #c98a00; font-weight: 700; margin-left: 5px; cursor: help; font-size: 0.95em; }
   tr.race-start td { border-top: 2px solid #b9c4d8; }
   .inc-star sup { font-size: 0.7em; margin-left: 1px; }
@@ -406,6 +409,7 @@
         <option value="1">Winners Only</option>
         <option value="0">Non-Winners</option>
         <option value="inc">★ Incumbents</option>
+        <option value="cur">In office now</option>
       </select>
     </div>
     <button class="btn btn-primary" onclick="closeMultis(); applyFilters()">Search</button>
@@ -619,6 +623,7 @@ function applyFilters() {
     if (locs.size && !locs.has(c.LocalityName)) return false;
     if (parties.size && !parties.has(partyOf(c))) return false;
     if (won === 'inc') { if (!c.IsIncumbent) return false; }
+    else if (won === 'cur') { if (!c.IsCurrent) return false; }   // holds the seat now, or takes it in January
     else if (won !== '' && String(c.Won) !== won) return false;
     return true;
   });
@@ -693,7 +698,10 @@ function renderTable() {
     const star = c.IsIncumbent
       ? `<span class="inc-star" title="Incumbent${c.WinYears ? ' · won this office in ' + c.WinYears + ' (results since 2016)' : ''}">★${c.TermsWon > 1 ? '<sup>' + c.TermsWon + '</sup>' : ''}</span>`
       : '';
-    const won = c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>';
+    // In office now (2026-12-13): this win is the seat they hold now; IsElect = won this November, takes office in January
+    const cur = c.IsCurrent ? (c.IsElect ? ' <span class="in-office elect" title="Won this November; takes office in January">Takes office Jan</span>'
+                                         : ' <span class="in-office" title="Holds this seat now">In office</span>') : '';
+    const won = (c.Won ? '<span class="won-yes">✓ Won</span>' : '<span class="null-val">—</span>') + cur;
     const votes = c.TotalVotes!==null&&c.TotalVotes!==undefined ? parseInt(c.TotalVotes).toLocaleString() : '<span class="null-val">—</span>';
     // Campaign receipts for this election's cycle (not the candidate's own giving)
     const money = c.CampaignRaised!==null&&c.CampaignRaised!==undefined ? '<span class="money">$'+parseFloat(c.CampaignRaised).toLocaleString('en-US',{maximumFractionDigits:0})+'</span>' : '<span class="null-val">—</span>';
@@ -853,6 +861,7 @@ function showDetail(id) {
         ${row('Total Votes',c.TotalVotes,v=>parseInt(v).toLocaleString())}
         ${row('Won',c.Won?'✓ Yes':'No')}
         ${row('Incumbent',c.IsIncumbent?'★ Yes (held this office going into this race)':'No')}
+        ${row('In office now',c.IsCurrent?(c.IsElect?'Won this November; takes office in January':'Yes, holds this seat'):'No')}
         ${row('Times won this office (since 2016)',c.TermsWon?c.TermsWon+' ('+c.WinYears+')':'0')}
       </div>
       <div class="modal-section"><h3>Campaign</h3>
