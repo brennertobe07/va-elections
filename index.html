@@ -409,6 +409,10 @@
       <div class="ms" id="ms-locality"></div>
     </div>
     <div class="filter-group">
+      <label title="Candidates who live in the district (voter-file match, current lines) or ran for it on the current lines (House and Senate since 2023, U.S. House since 2022)">District</label>
+      <select id="filter-district"><option value="">All districts</option></select>
+    </div>
+    <div class="filter-group">
       <label>Party</label>
       <div class="ms" id="ms-party"></div>
     </div>
@@ -529,7 +533,33 @@ async function loadData() {
   }
 }
 
+// District filter (2026-12-14): a candidate is in a district if they live there (Current_CD / SD / HD from the
+// voter-file match; current lines) or ran for it on the current lines (House of Delegates and State Senate races from
+// 2023, U.S. House from 2022: earlier races used the old maps, where the same number was a different area).
+// Candidates not matched to the voter file show only under their race's district.
+const DIST_NAME = { CD: 'Congressional District', SD: 'Senate District', HD: 'House District' };
+const RACE_KIND = { 'House of Delegates': 'HD', 'State Senate': 'SD', 'Congress': 'CD' };
+const LINES_FROM = { HD: '2023', SD: '2023', CD: '2022' };   // first election on the current maps
+function distKeys(c) {
+  const out = new Set();
+  // U.S. House rows have no voter-file match: their Current_CD is the race's district (old map before 2022), not a home
+  if (c.OfficeGroup !== 'Congress')
+    [['CD', c.Current_CD], ['SD', c.SD], ['HD', c.HD]].forEach(([k, v]) => { const n = parseInt(v, 10); if (n) out.add(k + ' ' + n); });
+  const k = RACE_KIND[c.OfficeGroup], m = k && /(\d+)/.exec(c.DistrictName || '');
+  if (m && (dateKey(c.ElectionDate) || '') >= LINES_FROM[k]) out.add(k + ' ' + parseInt(m[1], 10));
+  return [...out];
+}
+
 function populateFilters(elections, offices, localities) {
+  allCandidates.forEach(c => { c._d = distKeys(c); });
+  const dSel = document.getElementById('filter-district'), dCount = new Map();
+  allCandidates.forEach(c => c._d.forEach(d => dCount.set(d, (dCount.get(d) || 0) + 1)));
+  ['CD', 'SD', 'HD'].forEach(k => {
+    const g = document.createElement('optgroup'); g.label = DIST_NAME[k] + 's';
+    [...dCount.keys()].filter(d => d.startsWith(k + ' ')).sort((a, b) => a.split(' ')[1] - b.split(' ')[1])
+      .forEach(d => g.appendChild(new Option(DIST_NAME[k] + ' ' + d.split(' ')[1] + ' (' + dCount.get(d).toLocaleString() + ')', d)));
+    dSel.appendChild(g);
+  });
   // Year and Party lists come from the candidates, with counts; most recent year / largest party first
   const count = f => { const n = new Map(); allCandidates.forEach(c => { const k = f(c); if (k) n.set(k, (n.get(k) || 0) + 1); }); return n; };
   const yrs = count(c => (dateKey(c.ElectionDate) || '').substring(0, 4));
@@ -621,6 +651,7 @@ function applyFilters() {
   const offType = document.getElementById('filter-office-type').value;
   const years = MS['ms-year'].sel, offices = MS['ms-office'].sel, locs = MS['ms-locality'].sel, parties = MS['ms-party'].sel;
   const won = document.getElementById('filter-won').value;
+  const dist = document.getElementById('filter-district').value;
   const withPrimaries = document.getElementById('filter-primaries').checked;   // primaries hidden unless ticked (2026-12-13)
 
   filtered = allCandidates.filter(c => {
@@ -638,6 +669,7 @@ function applyFilters() {
     if (offices.size && !offices.has(c.OfficeName)) return false;
     if (locs.size && !locs.has(c.LocalityName)) return false;
     if (parties.size && !parties.has(partyOf(c))) return false;
+    if (dist && !c._d.includes(dist)) return false;
     if (won === 'inc') { if (!c.IsIncumbent) return false; }
     else if (won === 'cur') { if (!c.IsCurrent) return false; }   // holds the seat now, or takes it in January
     else if (won !== '' && String(c.Won) !== won) return false;
@@ -653,7 +685,7 @@ function applyFilters() {
 }
 
 function clearFilters() {
-  ['search','filter-office-type','filter-won'].forEach(id => { document.getElementById(id).value = ''; });
+  ['search','filter-office-type','filter-won','filter-district'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('filter-primaries').checked = false;
   Object.keys(MS).forEach(id => setMulti(id, []));
   closeMultis();

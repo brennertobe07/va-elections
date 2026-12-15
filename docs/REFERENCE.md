@@ -94,6 +94,13 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   counts beside each item, applied on Search. Office lists offices under a heading per `OfficeGroup` ("Local" shows
   as "Other"); ticking a heading ticks the whole group, so the old Office Group dropdown is gone. Locality has a
   Find box. Year and Party lists are built from `candidates.json` (Party = `partyOf()` values, largest first).
+- **District filter** (2026-12-14, as on local.vadems.org and the Recruiter app): one dropdown grouped Congressional /
+  Senate / House Districts, with counts. A candidate is in a district if they **live there** (`Current_CD` / `SD` / `HD`,
+  the voter-file match, current lines) or **ran for it on the current lines**: House of Delegates and State Senate races
+  from 2023, U.S. House from 2022 (`distKeys()`, `LINES_FROM`; earlier races used the old maps, where the same number was
+  a different area). U.S. House rows' `Current_CD` is their race district, not a home, so only the race rule applies to
+  them. Candidates not matched to the voter file (about 2,400, mostly town council) show only under their race's district.
+  Computed in the page from `candidates.json`; no new data.
 - **Phones** (≤700px, 2026-12-10): the table box is at most 80% of the screen tall (it scrolls inside its own box at
   every width since 2026-12-11; see Table).
 - **Race grouping** (2026-12-09): every sort keeps a race's candidates together (`raceKey()`: election + locality +
