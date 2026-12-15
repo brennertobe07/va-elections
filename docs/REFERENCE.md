@@ -53,6 +53,7 @@ removed. Vantage work does NOT go in this repo.
 | `localities.json` | 133 | `LocalityName`, `CandidateCount` — populates the Locality filter. |
 | `meta.json` | — | Summary stats + `LastRefreshDate` + `ExportedBy` (+ `NotFiledCount`) — shown in the header meta bar. |
 | `seats.json` | ~4,060 seats | Added 2026-12-09, loaded when the Seats up tab opens. `seats`: local seats up in the next 5 years from the shared election calendar (`SeatId`, `ElectionYear`, `ElectionDate`, `ElectionType`, `OfficeGroup`, `OfficeTitle`, `Locality`, `Town`, `District`, `Seats`, `TermYears`, `Confidence`, `Candidates` = SummaryIds). `unplaced`: candidates whose race matches no seat (`SummaryId`, `ElectionYear`, `Reason`). |
+| `districts.json` | 151 districts | Added 2026-12-14, loaded with `seats.json`. `{"HD 84": [["Chesapeake City", 1], ...]}`: localities with 100+ registered voters in each CD / SD / HD (current lines), 1 = only partly in it. For the Seats up District picker; optional (picker hidden without it). From `export_candidates.py`. |
 | `notfiled.json` | 111 | Added 2026-12-09. Sitting legislators whose seat is up next cycle with no committee filing naming it yet: `ElectionYear`, `Chamber`, `District`, `MemberName`, `Party`, `LastCommitteeCode`, `LastCommitteeElection`. |
 
 ### `candidates.json` record schema
@@ -122,7 +123,7 @@ Districts: `Current_CD` + `Current_CD_Member` + `Current_CD_Party`, `New_CD`
   names show without "Member, " (`officeLabel()`, display and sort only; filter values and the card's Office row keep
   the full name). Home districts = the candidate's CD/SD/HD tags. **Capped at 500 rows** — footer prompts to narrow
   filters when more match.
-- **Tabs** (2026-12-09): Candidates (everything above) and **Seats up**: year + locality pickers and a "No one filed
+- **Tabs** (2026-12-09): Candidates (everything above) and **Seats up**: year + district (2026-12-14, `districts.json`: limits the localities to the district's, "(part)" on split ones, with a note that their seats may lie outside it) + locality pickers and a "No one filed
   yet" filter. No locality = one row per locality (races, seats, candidates filed, races with no one filed; click to
   open). A locality = its seats in office order (constitutional officers, supervisors with Chairman first, school
   board, towns), each with candidate chips (★, party letter; click opens the card) or "No one filed yet"; unplaced

@@ -474,6 +474,8 @@
     <h2>Seats up</h2>
     <div class="filter-row">
       <div class="filter-group"><label>Election year</label><select id="seat-year" onchange="renderSeats()"></select></div>
+      <div class="filter-group" id="seat-district-grp" style="display:none"><label title="Localities with voters in the district; (part) = only some of the locality is in it">District</label>
+        <select id="seat-district" onchange="renderSeats()"><option value="">All districts</option></select></div>
       <div class="filter-group"><label>Locality</label>
         <select id="seat-locality" onchange="renderSeats()"><option value="">All localities (summary)</option></select></div>
       <div class="filter-group"><label>Show</label>
@@ -803,7 +805,7 @@ function distText(c) {
 function officeLabel(s) { return txt(s).replace(/^Member,\s*/i, ''); }
 
 // ---- Seats up (added 2026-12-09): seats.json = shared election calendar + filed candidates ----
-let seatsData = null, seatsLoading = false;
+let seatsData = null, seatsLoading = false, seatDists = {};   // seatDists: districts.json {"HD 84": [[locality, part], ...]}
 const SEAT_ORDER = ["Commonwealth's Attorney", 'Sheriff', 'Treasurer', 'Commissioner of Revenue', 'Clerk of Court',
   'Board of Supervisors', 'City Council', 'School Board', 'Mayor', 'Town Council', 'Soil & Water Conservation'];
 const esc = v => txt(v).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -819,8 +821,19 @@ function showTab(which) {
 function loadSeats() {
   if (seatsData || seatsLoading) return;
   seatsLoading = true;
-  fetch('data/seats.json').then(r => r.json()).then(d => {
-    seatsData = d;
+  // districts.json (2026-12-14) is optional: without it the District picker stays hidden
+  Promise.all([fetch('data/seats.json').then(r => r.json()),
+               fetch('data/districts.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([d, dd]) => {
+    seatsData = d; seatDists = dd || {};
+    const dSel = document.getElementById('seat-district');
+    ['CD', 'SD', 'HD'].forEach(k => {
+      const ks = Object.keys(seatDists).filter(x => x.startsWith(k + ' ')).sort((a, b) => a.split(' ')[1] - b.split(' ')[1]);
+      if (!ks.length) return;
+      const g = document.createElement('optgroup'); g.label = DIST_NAME[k] + 's';
+      ks.forEach(x => g.appendChild(new Option(DIST_NAME[k] + ' ' + x.split(' ')[1], x)));
+      dSel.appendChild(g);
+    });
+    document.getElementById('seat-district-grp').style.display = Object.keys(seatDists).length ? '' : 'none';
     if(!Object.keys(candidateMap).length) allCandidates.forEach(c=>{candidateMap[c.SummaryId]=c;});
     const years = [...new Set(d.seats.map(x => x.ElectionYear))].sort();
     document.getElementById('seat-year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
@@ -849,7 +862,11 @@ function renderSeats() {
   const yr = +document.getElementById('seat-year').value;
   const locSel = document.getElementById('seat-locality'), loc = locSel.value;
   const openOnly = document.getElementById('seat-show').value === 'open';
-  const yearSeats = seatsData.seats.filter(x => x.ElectionYear === yr);
+  const dist = document.getElementById('seat-district').value;
+  const inDist = dist && seatDists[dist] ? new Map(seatDists[dist]) : null;   // locality -> 1 if only partly in it
+  const yearSeats = seatsData.seats.filter(x => x.ElectionYear === yr && (!inDist || inDist.has(x.Locality)));
+  const distName = inDist ? document.getElementById('seat-district').selectedOptions[0].textContent : '';
+  const partTag = l => inDist && inDist.get(l) ? ' <span class="seat-sub" style="display:inline">(part)</span>' : '';
   // locality list for this year
   const locs = [...new Set(yearSeats.map(x => x.Locality))].sort();
   locSel.innerHTML = '<option value="">All localities (summary)</option>' +
@@ -862,6 +879,7 @@ function renderSeats() {
 
   if (!cur) {   // summary by locality
     document.getElementById('seats-summary').innerHTML =
+      (inDist ? `<b>${esc(distName)}</b> takes in ${inDist.size} localit${inDist.size === 1 ? 'y' : 'ies'}; (part) = only some of the locality is in the district, so some of its seats lie outside it.<br>` : '') +
       `<b>${yr}</b>: ${totSeats.toLocaleString()} local seats in ${yearSeats.length.toLocaleString()} races across ${locs.length} localities · ` +
       `${(yearSeats.length - open.length).toLocaleString()} races with at least one candidate filed · <b>${open.length.toLocaleString()}</b> with no one filed yet. Click a locality for its seats.`;
     head.innerHTML = '<tr><th>Locality</th><th>Races</th><th>Seats</th><th>Candidates filed</th><th>Races with no one filed</th></tr>';
@@ -870,7 +888,7 @@ function renderSeats() {
                cands: r.reduce((a, x) => a + x.Candidates.length, 0), open: r.filter(x => !x.Candidates.length).length }; })
       .filter(r => !openOnly || r.open);
     body.innerHTML = rows.map(r => `<tr class="loc-row" onclick="pickSeatLocality('${esc(r.l).replace(/'/g, "\\'")}')">
-      <td class="name-cell">${esc(r.l)}</td><td>${r.races}</td><td>${r.seats}</td><td>${r.cands}</td>
+      <td class="name-cell">${esc(r.l)}${partTag(r.l)}</td><td>${r.races}</td><td>${r.seats}</td><td>${r.cands}</td>
       <td>${r.open ? '<span class="open-seat">' + r.open + '</span>' : '0'}</td></tr>`).join('');
     return;
   }
@@ -885,7 +903,7 @@ function renderSeats() {
     || txt(a.District).localeCompare(txt(b.District), undefined, {numeric: true}));
   const here = unplaced.filter(u => candidateMap[u.SummaryId] && candidateMap[u.SummaryId].LocalityName === cur);
   document.getElementById('seats-summary').innerHTML =
-    `<b>${esc(cur)} — ${yr}</b>: ${rows.length} races shown · <b>${lo}</b> with no one filed yet` +
+    `<b>${esc(cur)} — ${yr}</b>${inDist && inDist.get(cur) ? ` (only partly in ${esc(distName)}: some of these seats lie outside it)` : ''}: ${rows.length} races shown · <b>${lo}</b> with no one filed yet` +
     (here.length ? ` · ${here.length} filed for a seat the calendar has up in another year: ` + here.map(u => candChip(u.SummaryId)).join('') : '') +
     ` · <a href="#" onclick="pickSeatLocality('');return false">back to all localities</a>`;
   head.innerHTML = '<tr><th>Office</th><th>District / Town</th><th>Seats</th><th>Term</th><th>Filed so far</th></tr>';
