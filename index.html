@@ -432,6 +432,7 @@
     </div>
     <button class="btn btn-primary" onclick="closeMultis(); applyFilters()">Search</button>
     <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+    <button class="btn btn-secondary" id="btn-export" style="display:none" onclick="exportCsv()" title="Download every row that matches the filters, with VANID and email (admins only)">Export CSV</button>
     <div class="filter-count" id="filter-count"></div>
   </div>
 </div>
@@ -530,6 +531,7 @@ async function loadData() {
     fetch('data/notfiled.json').then(r => r.ok ? r.json() : []).then(renderNotFiled).catch(() => {});
     document.getElementById('loading').style.display = 'none';
     document.getElementById('main-table').style.display = 'table';
+    checkAdmin();
   } catch(e) {
     document.getElementById('loading').innerHTML = '<span style="color:#c0392b">Error loading data: ' + e.message + '</span>';
   }
@@ -776,6 +778,58 @@ function renderTable() {
       <td>${badge}</td><td>${votes}</td><td>${money}</td><td>${distHtml}</td>
     </tr>`;
   }).join('');
+}
+
+// Admin export (2026-12-15). The button shows only on elected.vadems.org, and only when /admin/contacts.json loads.
+// That path is served by the PRIVATE elected-admin Worker behind its own Cloudflare Access app (admin emails only);
+// for anyone else Access redirects or blocks, the fetch fails and there is no button. VANID and email never live in
+// this public repo: they come only from that file.
+let CONTACTS = null;
+async function checkAdmin() {
+  if (location.hostname !== 'elected.vadems.org') return;
+  try {
+    const r = await fetch('/admin/contacts.json', { credentials: 'same-origin', cache: 'no-store', redirect: 'error' });
+    if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return;
+    const j = await r.json();
+    if (!j || typeof j.rows !== 'object') return;
+    CONTACTS = j.rows;
+    document.getElementById('btn-export').style.display = '';
+  } catch (e) { /* not an admin */ }
+}
+function resultText(c) {
+  if (c.IsPrimary) return (c.Nominee ? 'Nominee' : 'Lost') + ' (primary)';
+  if (c.Won) return 'Won';
+  if (c.LostPrimary) return 'Lost primary';
+  if (c.NotOnBallot) return 'Not on ballot';
+  return c.TotalVotes !== null && c.TotalVotes !== undefined ? 'Lost' : '';
+}
+function exportCsv() {
+  if (!CONTACTS) return;
+  const ct = c => CONTACTS[String(c.SummaryId)] || [];
+  const cols = [
+    ['Candidate', c => c.CandidateFullName], ['First name', c => c.CandidateFirstName], ['Last name', c => c.CandidateLastName],
+    ['VANID', c => ct(c)[0]], ['Email', c => ct(c)[1]],
+    ['Election date', c => c.ElectionDate], ['Election', c => c.ElectionName],
+    ['Office type', c => c.OfficeType], ['Office group', c => c.OfficeGroup], ['Office', c => c.OfficeName || c.OfficeSoughtName],
+    ['District', c => distText(c)], ['Lives in', c => c.LocalityName], ['Party', c => partyOf(c)],
+    ['Result', c => resultText(c)], ['Incumbent', c => c.IsIncumbent ? 'Yes' : ''], ['Times won (since 2016)', c => c.TermsWon || ''],
+    ['In office', c => c.IsCurrent ? (c.IsElect ? 'Takes office Jan' : 'Yes') : ''],
+    ['Votes', c => c.TotalVotes], ['Raised', c => c.CampaignRaised],
+    ['Committee code', c => c.CommitteeCode], ['Committee', c => c.CommitteeName],
+    ['Home CD', c => c.Current_CD], ['Home SD', c => c.SD], ['Home HD', c => c.HD], ['Explorer row', c => c.SummaryId]];
+  const cell = v => {
+    let t = v === null || v === undefined ? '' : String(v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t;                // no spreadsheet formulas
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const lines = [cols.map(c => cell(c[0])).join(',')]
+    .concat(filtered.map(r => cols.map(c => cell(c[1](r))).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'candidates_' + new Date().toISOString().slice(0, 10) + '_' + filtered.length + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function renderNotFiled(rows) {
