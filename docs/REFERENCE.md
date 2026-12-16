@@ -178,7 +178,7 @@ Deploy model: commit the JSON/`index.html` → GitHub Pages serves it (`main`, r
 ## Admin export (2026-12-15)
 
 **Export CSV** button beside Clear: every row matching the filters (not just the 500 shown) as a CSV, plus VANID and
-email. Shown only on `elected.vadems.org` and only when `/admin/contacts.json` loads: that path is the PRIVATE
+email. Shown only on `va-elections.vadems.org` and only when `/admin/contacts.json` loads: that path is the PRIVATE
 `elected-admin` Worker behind an admins-only Cloudflare Access app (`checkAdmin()`, `exportCsv()`). Non-admins get an
 Access redirect or block, so no button. **VANID and email never go in this repo** (it is public); they exist only in
 that file. Cells starting with = + - @ get a leading ' so spreadsheets don't run them.
