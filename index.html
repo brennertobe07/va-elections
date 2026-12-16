@@ -781,7 +781,7 @@ function renderTable() {
 }
 
 // Admin export (2026-12-15). The button shows only on va-elections.vadems.org, and only when /admin/contacts.json loads.
-// That path is served by the PRIVATE elected-admin Worker behind its own Cloudflare Access app (admin emails only);
+// That path is served by the PRIVATE va-elections-admin Worker behind its own Cloudflare Access app (admin emails only);
 // for anyone else Access redirects or blocks, the fetch fails and there is no button. VANID and email never live in
 // this public repo: they come only from that file.
 let CONTACTS = null;
